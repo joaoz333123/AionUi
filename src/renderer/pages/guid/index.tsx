@@ -9,6 +9,13 @@ import type { AcpBackend } from '@/common/acpTypes';
 import type { IProvider, TProviderWithModel } from '@/common/storage';
 import { ConfigStorage } from '@/common/storage';
 import { uuid } from '@/common/utils';
+import AppFinLogo from '@/renderer/components/appfin/AppFinLogo';
+import AuditLogPanel from '@/renderer/components/appfin/AuditLogPanel';
+import InsightCard from '@/renderer/components/appfin/InsightCard';
+import MetricBadge from '@/renderer/components/appfin/MetricBadge';
+import WorkspaceBoard from '@/renderer/components/appfin/WorkspaceBoard';
+import { useAuditTrail } from '@/renderer/hooks/useAuditTrail';
+import { useWorkspaceBoard } from '@/renderer/hooks/useWorkspaceBoard';
 import ClaudeLogo from '@/renderer/assets/logos/claude.svg';
 import GeminiLogo from '@/renderer/assets/logos/gemini.svg';
 import QwenLogo from '@/renderer/assets/logos/qwen.svg';
@@ -21,10 +28,11 @@ import { usePasteService } from '@/renderer/hooks/usePasteService';
 import { useDragUpload } from '@/renderer/hooks/useDragUpload';
 import { useCompositionInput } from '@/renderer/hooks/useCompositionInput';
 import { Button, ConfigProvider, Dropdown, Input, Menu, Radio, Space, Tooltip } from '@arco-design/web-react';
-import { ArrowUp, Plus } from '@icon-park/react';
+import { Analysis, ArrowUp, DataSheet, Lightning, Plus, Workbench } from '@icon-park/react';
+import classNames from 'classnames';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import useSWR from 'swr';
 import styles from './index.module.css';
 
@@ -114,8 +122,11 @@ const useModelList = () => {
   return { modelList, isGoogleAuth };
 };
 
+const HIGHLIGHT_STORAGE_KEY = 'appfin.guid.highlight';
+
 const Guid: React.FC = () => {
   const { t } = useTranslation();
+  const { log: logAudit } = useAuditTrail();
   const guidContainerRef = useRef<HTMLDivElement>(null);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
@@ -124,58 +135,88 @@ const Guid: React.FC = () => {
   const [currentModel, _setCurrentModel] = useState<TProviderWithModel>();
   const [selectedAgent, setSelectedAgent] = useState<AcpBackend | null>('gemini');
   const [availableAgents, setAvailableAgents] = useState<Array<{ backend: AcpBackend; name: string; cliPath?: string }>>();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const focusFromState = (location.state as { focus?: string } | undefined)?.focus;
+  const [highlightedCard, setHighlightedCard] = useState<string>('dashboards');
+  const { tasks: workspaceTasks, loading: workspaceLoading, summary: workspaceSummary, refresh: refreshWorkspaceBoard, lastUpdatedAt: workspaceLastUpdated } = useWorkspaceBoard();
+
   const setCurrentModel = async (modelInfo: TProviderWithModel) => {
     await ConfigStorage.set('gemini.defaultModel', modelInfo.useModel);
     _setCurrentModel(modelInfo);
   };
-  const navigate = useNavigate();
 
   // 粘贴功能集成
   const componentId = 'guid-textarea';
 
   // 处理粘贴的文件
   const handleFilesAdded = useCallback((pastedFiles: FileMetadata[]) => {
-    // 直接使用文件路径（现在总是有效的）
     const filePaths = pastedFiles.map((file) => file.path);
-
     setFiles((prevFiles) => [...prevFiles, ...filePaths]);
-    setDir(''); // 清除文件夹选择
+    setDir('');
   }, []);
 
-  // 使用拖拽 hook
   const { isFileDragging, dragHandlers } = useDragUpload({
     supportedExts: allSupportedExts,
     onFilesAdded: handleFilesAdded,
   });
 
-  // 使用共享的PasteService集成
   const { handleFocus } = usePasteService({
     componentId,
     supportedExts: allSupportedExts,
     onFilesAdded: handleFilesAdded,
   });
 
-  // 获取可用的 ACP agents - 基于全局标记位
   const { data: availableAgentsData } = useSWR('acp.agents.available', async () => {
     const result = await ipcBridge.acpConversation.getAvailableAgents.invoke();
     if (result.success) {
-      // 过滤掉检测到的gemini命令，只保留内置Gemini
       return result.data.filter((agent) => !(agent.backend === 'gemini' && agent.cliPath));
     }
     return [];
   });
 
-  // 更新本地状态
   useEffect(() => {
     if (availableAgentsData) {
       setAvailableAgents(availableAgentsData);
     }
   }, [availableAgentsData]);
 
+  useEffect(() => {
+    if (focusFromState) {
+      setHighlightedCard(focusFromState);
+      if (typeof window !== 'undefined') {
+        window.localStorage.setItem(HIGHLIGHT_STORAGE_KEY, focusFromState);
+      }
+      return;
+    }
+
+    if (typeof window !== 'undefined') {
+      const stored = window.localStorage.getItem(HIGHLIGHT_STORAGE_KEY);
+      setHighlightedCard(stored || 'dashboards');
+    }
+  }, [focusFromState]);
+
+  useEffect(() => {
+    if (focusFromState === 'automations') {
+      const automationAgent = availableAgents?.find((agent) => agent.backend !== 'gemini') || availableAgents?.[0];
+      if (automationAgent && selectedAgent !== automationAgent.backend) {
+        setSelectedAgent(automationAgent.backend);
+      }
+    } else if (selectedAgent !== 'gemini') {
+      setSelectedAgent('gemini');
+    }
+  }, [focusFromState, availableAgents, selectedAgent]);
+
   const handleSend = async () => {
-    // 默认情况使用 Gemini（参考 main 分支的纯粹逻辑）
-    if (!selectedAgent || selectedAgent === 'gemini') {
+    if (!input.trim()) return;
+    if (!selectedAgent) {
+      alert('Selecione um agente para continuar.');
+      return;
+    }
+
+    if (selectedAgent === 'gemini') {
       if (!currentModel) return;
+      const initialMessage = files.length > 0 ? `${formatFilesForMessage(files)} ${input}` : input;
       try {
         const conversation = await ipcBridge.conversation.create.invoke({
           type: 'gemini',
@@ -188,101 +229,186 @@ const Guid: React.FC = () => {
           },
         });
 
-        await ipcBridge.geminiConversation.sendMessage.invoke({
-          input: files.length > 0 ? formatFilesForMessage(files) + ' ' + input : input,
-          conversation_id: conversation.id,
-          msg_id: uuid(),
-        });
-        navigate(`/conversation/${conversation.id}`);
-      } catch (error: any) {
-        console.error('Failed to create or send Gemini message:', error);
-        alert(`Failed to create Gemini conversation: ${error.message || error}`);
-        throw error; // Re-throw to prevent input clearing
-      }
-      return;
-    } else {
-      // ACP conversation type
-      const agentInfo = availableAgents?.find((a) => a.backend === selectedAgent);
-      if (!agentInfo) {
-        alert(`${selectedAgent} CLI not found or not configured. Please ensure it's installed and accessible.`);
-        return;
-      }
-
-      // 如果没有工作目录，使用默认目录（参考 AcpSetup 逻辑）
-      const workingDir = dir;
-
-      try {
-        const conversation = await ipcBridge.conversation.create.invoke({
-          type: 'acp',
-          name: input,
-          model: currentModel!, // ACP needs a model too
-          extra: {
-            defaultFiles: files,
-            workspace: workingDir,
-            backend: selectedAgent,
-            cliPath: agentInfo.cliPath,
+        logAudit({
+          label: 'Nova conversa Gemini criada',
+          severity: 'info',
+          backend: 'gemini',
+          conversationId: conversation.id,
+          metadata: {
+            workspace: dir || undefined,
+            files: files.length,
+            model: currentModel.useModel,
           },
         });
 
-        if (!conversation || !conversation.id) {
-          alert('Failed to create ACP conversation. Please check your ACP configuration and ensure the CLI is installed.');
-          return;
+        try {
+          await ipcBridge.geminiConversation.sendMessage.invoke({
+            input: initialMessage,
+            conversation_id: conversation.id,
+            msg_id: uuid(),
+          });
+          logAudit({
+            label: 'Briefing inicial enviado',
+            severity: 'info',
+            backend: 'gemini',
+            conversationId: conversation.id,
+            metadata: {
+              preview: initialMessage.replace(/\s+/g, ' ').trim().slice(0, 160),
+              attachments: files.length,
+              workspace: dir || undefined,
+            },
+          });
+        } catch (error: any) {
+          const detail = error?.message || String(error);
+          (error as any).__appfinLogged = true;
+          logAudit({
+            label: 'Falha ao enviar mensagem inicial Gemini',
+            severity: 'error',
+            backend: 'gemini',
+            conversationId: conversation.id,
+            detail,
+          });
+          throw error;
         }
 
-        ipcBridge.acpConversation.sendMessage.invoke({
+        navigate(`/conversation/${conversation.id}`);
+      } catch (error: any) {
+        if (!error?.__appfinLogged) {
+          logAudit({
+            label: 'Falha ao preparar conversa Gemini',
+            severity: 'error',
+            backend: 'gemini',
+            detail: error?.message || String(error),
+            metadata: { workspace: dir || undefined },
+          });
+        }
+        console.error('Failed to create or send Gemini message:', error);
+        alert(`Failed to create Gemini conversation: ${error.message || error}`);
+        throw error;
+      }
+      return;
+    }
+
+    const agentInfo = availableAgents?.find((a) => a.backend === selectedAgent);
+    if (!agentInfo) {
+      alert(`${selectedAgent} CLI not found or not configured. Please ensure it's installed and accessible.`);
+      return;
+    }
+
+    const workingDir = dir;
+    const sanitizedInput = input.replace(/\s+/g, ' ').trim().slice(0, 160);
+
+    try {
+      const conversation = await ipcBridge.conversation.create.invoke({
+        type: 'acp',
+        name: input,
+        model: currentModel!,
+        extra: {
+          defaultFiles: files,
+          workspace: workingDir,
+          backend: selectedAgent,
+          cliPath: agentInfo.cliPath,
+        },
+      });
+
+      if (!conversation || !conversation.id) {
+        alert('Failed to create ACP conversation. Please check your ACP configuration and ensure the CLI is installed.');
+        return;
+      }
+
+      logAudit({
+        label: 'Nova conversa ACP criada',
+        severity: 'info',
+        backend: selectedAgent,
+        conversationId: conversation.id,
+        metadata: {
+          workspace: workingDir || undefined,
+          files: files.length,
+        },
+      });
+
+      try {
+        await ipcBridge.acpConversation.sendMessage.invoke({
           input,
           files: files.length > 0 ? files : undefined,
           conversation_id: conversation.id,
           msg_id: uuid(),
         });
 
-        // For ACP, we need to wait for the connection to be ready before sending the message
-        // Store the initial message and let the conversation page handle it when ready
-        // Navigate immediately and let the conversation page handle the initial message
-        const initialMessage = {
-          input,
-          files: files.length > 0 ? files : undefined,
-        };
-
-        // Store initial message in sessionStorage to be picked up by the conversation page
-        sessionStorage.setItem(`acp_initial_message_${conversation.id}`, JSON.stringify(initialMessage));
-
-        navigate(`/conversation/${conversation.id}`);
+        logAudit({
+          label: 'Briefing inicial enviado ao ACP',
+          severity: 'info',
+          backend: selectedAgent,
+          conversationId: conversation.id,
+          metadata: {
+            preview: sanitizedInput,
+            attachments: files.length,
+            workspace: workingDir || undefined,
+          },
+        });
       } catch (error: any) {
-        console.error('Failed to create ACP conversation:', error);
-
-        // Check if it's an authentication error
-        if (error?.message?.includes('[ACP-AUTH-')) {
-          console.error('ACP认证错误详情:', error.message);
-          const confirmed = window.confirm(`ACP ${selectedAgent} 认证失败：\n\n${error.message}\n\n是否现在前往设置页面配置？`);
-          if (confirmed) {
-            navigate('/settings/model');
-          }
-        } else {
-          alert(`Failed to create ${selectedAgent} ACP conversation. Please check your ACP configuration and ensure the CLI is installed.`);
-        }
-        throw error; // Re-throw to prevent input clearing
+        const detail = error?.message || String(error);
+        (error as any).__appfinLogged = true;
+        logAudit({
+          label: 'Falha ao enviar mensagem inicial ACP',
+          severity: 'error',
+          backend: selectedAgent,
+          conversationId: conversation.id,
+          detail,
+        });
+        throw error;
       }
+
+      const initialMessage = {
+        input,
+        files: files.length > 0 ? files : undefined,
+      };
+
+      sessionStorage.setItem(`acp_initial_message_${conversation.id}`, JSON.stringify(initialMessage));
+
+      navigate(`/conversation/${conversation.id}`);
+    } catch (error: any) {
+      if (!error?.__appfinLogged) {
+        logAudit({
+          label: 'Falha ao preparar conversa ACP',
+          severity: 'error',
+          backend: selectedAgent,
+          detail: error?.message || String(error),
+        });
+      }
+
+      console.error('Failed to create ACP conversation:', error);
+
+      if (error?.message?.includes('[ACP-AUTH-')) {
+        console.error('ACP认证错误详情:', error.message);
+        const confirmed = window.confirm(`ACP ${selectedAgent} 认证失败：\n\n${error.message}\n\n是否现在前往设置页面配置？`);
+        if (confirmed) {
+          navigate('/settings/model');
+        }
+      } else {
+        alert(`Failed to create ${selectedAgent} ACP conversation. Please check your ACP configuration and ensure the CLI is instalado.`);
+      }
+      throw error;
     }
   };
+
   const sendMessageHandler = () => {
     setLoading(true);
     handleSend()
       .then(() => {
-        // Only clear input on successful send
         setInput('');
       })
       .catch((error) => {
         console.error('Failed to send message:', error);
-        // Keep the input content when there's an error
       })
       .finally(() => {
         setLoading(false);
       });
   };
-  // 使用共享的输入法合成处理
+
   const { compositionHandlers, createKeyDownHandler } = useCompositionInput();
   const { modelList, isGoogleAuth } = useModelList();
+
   const setDefaultModel = async () => {
     const useModel = await ConfigStorage.get('gemini.defaultModel');
     const defaultModel = modelList.find((m) => m.model.includes(useModel)) || modelList[0];
@@ -292,123 +418,227 @@ const Guid: React.FC = () => {
       useModel: defaultModel.model.find((m) => m == useModel) || defaultModel.model[0],
     });
   };
+
   useEffect(() => {
     setDefaultModel();
   }, [modelList]);
+
+  const applyTemplate = (template: string, focusKey: string, options?: { prefillWorkspace?: boolean; agent?: AcpBackend | null; scrollIntoView?: boolean }) => {
+    setHighlightedCard(focusKey);
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem(HIGHLIGHT_STORAGE_KEY, focusKey);
+    }
+
+    setInput(template);
+
+    if (options?.prefillWorkspace && workspaceTasks.length > 0) {
+      setFiles([]);
+      setDir(workspaceTasks[0].workspacePath);
+    }
+
+    if (options?.agent) {
+      setSelectedAgent(options.agent);
+    } else if (focusKey !== 'automations') {
+      setSelectedAgent('gemini');
+    }
+
+    if (options?.scrollIntoView !== false) {
+      window.setTimeout(() => {
+        const textarea = document.getElementById(componentId);
+        textarea?.focus();
+        textarea?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 24);
+    }
+  };
+
   return (
     <ConfigProvider getPopupContainer={() => guidContainerRef.current || document.body}>
-      <div ref={guidContainerRef} className='h-full flex-center flex-col px-100px' style={{ position: 'relative' }}>
-        <p className='text-2xl font-semibold text-gray-900 mb-8'>{t('conversation.welcome.title')}</p>
-        <div
-          className={`bg-white b-solid border rd-20px focus-within:shadow-[0px_2px_20px_rgba(77,60,234,0.1)] transition-all duration-200 overflow-hidden p-16px ${isFileDragging ? 'bg-blue-50 border-blue-300 border-dashed' : 'border-#E5E6EB'}`}
-          style={{
-            width: 'clamp(400px, calc(100% - 80px), 720px)',
-            margin: '0 auto',
-          }}
-          {...dragHandlers}
-        >
-          <Input.TextArea rows={4} placeholder={t('conversation.welcome.placeholder')} className='text-16px focus:b-none rounded-xl !bg-white !b-none !resize-none !p-0' value={input} onChange={(v) => setInput(v)} onFocus={handleFocus} {...compositionHandlers} onKeyDown={createKeyDownHandler(sendMessageHandler)}></Input.TextArea>
-          <div className='flex items-center justify-between '>
-            <div className='flex items-center gap-10px'>
-              <Dropdown
-                trigger='hover'
-                droplist={
-                  <Menu
-                    onClickMenuItem={(key) => {
-                      const isFile = key === 'file';
-                      ipcBridge.dialog.showOpen
-                        .invoke({
-                          properties: isFile ? ['openFile', 'multiSelections'] : ['openDirectory'],
-                        })
-                        .then((files) => {
-                          if (isFile) {
-                            if (files && files.length > 0) {
-                              setFiles((prev) => [...prev, ...files]);
-                            }
-                            setDir('');
-                          } else {
-                            setFiles([]);
-                            setDir(files?.[0] || '');
-                          }
-                        });
-                    }}
-                  >
-                    <Menu.Item key='file'>{t('conversation.welcome.uploadFile')}</Menu.Item>
-                    <Menu.Item key='dir'>{t('conversation.welcome.linkFolder')}</Menu.Item>
-                  </Menu>
-                }
-              >
-                <span className='flex items-center gap-4px cursor-pointer lh-[1]'>
-                  <Button type='secondary' shape='circle' icon={<Plus theme='outline' size='14' strokeWidth={2} fill='#333' />}></Button>
-                  {files.length > 0 && (
-                    <Tooltip className={'!max-w-max'} content={<span className='whitespace-break-spaces'>{getCleanFileNames(files).join('\n')}</span>}>
-                      <span>File({files.length})</span>
-                    </Tooltip>
-                  )}
-                  {!!dir && (
-                    <Tooltip className={'!max-w-max'} content={<span className='whitespace-break-spaces'>{dir}</span>}>
-                      <span>Folder(1)</span>
-                    </Tooltip>
-                  )}
-                </span>
-              </Dropdown>
+      <div ref={guidContainerRef} className='h-full w-full overflow-y-auto'>
+        <div className='max-w-6xl mx-auto px-28px py-28px flex flex-col gap-28px'>
+          <div className='appfin-surface-card px-28px py-28px flex flex-col lg:flex-row gap-24px items-start'>
+            <div className='flex-1 flex flex-col gap-18px'>
+              <div className='flex items-center gap-10px'>
+                <AppFinLogo subtitle='Painel financeiro inteligente' />
+                <span className='appfin-badge'>Dashboard inicial</span>
+              </div>
+              <div className='flex flex-col gap-8px'>
+                <h1 className='text-28px font-semibold text-#0F172A'>Transforme dados de obra em decisões financeiras</h1>
+                <p className='text-14px color-#4B587C max-w-xl'>Combine modelos Gemini com automações de CLI para gerar telas, relatórios e insights operacionais sem sair do AppFin.</p>
+              </div>
+              <div className='flex flex-wrap gap-12px'>
+                <MetricBadge label='Projetos ativos' value={`${workspaceSummary.active} em execução`} tone='accent' icon={<Workbench theme='outline' size='16' fill='#087748' />} />
+                <MetricBadge label='Modelos disponíveis' value={`${modelList.length} provedores`} icon={<Analysis theme='outline' size='16' fill='#1A3FA2' />} />
+                <MetricBadge label='Arquivos anexados' value={`${files.length} arquivos`} tone='neutral' icon={<DataSheet theme='outline' size='16' fill='#475467' />} />
+              </div>
+            </div>
+            <div className='w-full max-w-320px'>
+              <div className='appfin-mosaic'>
+                <div className='appfin-mosaic-tile'></div>
+                <div className='appfin-mosaic-tile'></div>
+                <div className='appfin-mosaic-tile'></div>
+                <div className='appfin-mosaic-tile'></div>
+              </div>
+            </div>
+          </div>
 
-              {selectedAgent === 'gemini' && (
-                <Dropdown
-                  trigger='hover'
-                  droplist={
-                    <Menu selectedKeys={currentModel ? [currentModel.id + currentModel.useModel] : []}>
-                      {(modelList || []).map((provider) => {
-                        const availableModels = getAvailableModels(provider);
-                        return (
-                          <Menu.ItemGroup title={provider.name} key={provider.id}>
-                            {availableModels.map((modelName) => (
-                              <Menu.Item
-                                key={provider.id + modelName}
-                                className={currentModel?.id + currentModel?.useModel === provider.id + modelName ? '!bg-#f2f3f5' : ''}
-                                onClick={() => {
-                                  setCurrentModel({ ...provider, useModel: modelName });
-                                }}
-                              >
-                                {modelName}
-                              </Menu.Item>
-                            ))}
-                          </Menu.ItemGroup>
-                        );
-                      })}
-                    </Menu>
-                  }
-                >
-                  <Button shape='round'>{currentModel ? currentModel.useModel : 'Select Model'}</Button>
-                </Dropdown>
+          <div className='grid gap-16px grid-cols-1 lg:grid-cols-3'>
+            <InsightCard title='Análise de Caixa Instantânea' description='Monte projeções de fluxo e acompanhe variações com base nas últimas planilhas enviadas.' icon={<Analysis theme='outline' size='22' fill='#1A3FA2' />} highlight='Sugestão: combine Gemini Flash com dados contábeis.' actionLabel='Gerar painel' onAction={() => applyTemplate('Monte uma análise de fluxo de caixa consolidando entradas, saídas e previsão dos próximos 90 dias.', 'dashboards', { prefillWorkspace: true })} className={classNames({ 'border-#2251F5/60 shadow-[0_24px_48px_-30px_rgba(34,81,245,0.55)]': highlightedCard === 'dashboards' })} />
+            <InsightCard
+              title='Fluxo de Obras Automatizado'
+              description='Dispare agentes para conferir medições, cronogramas e pendências direto do workspace.'
+              icon={<Workbench theme='outline' size='22' fill='#1DBF73' />}
+              highlight='Use automations para sincronizar dados do canteiro.'
+              actionLabel='Iniciar automação'
+              onAction={() => {
+                const automationAgent = availableAgents?.find((agent) => agent.backend !== 'gemini') || availableAgents?.[0];
+                if (automationAgent) {
+                  setSelectedAgent(automationAgent.backend);
+                }
+                applyTemplate('Execute a automação de conferência de obra e gere um resumo do progresso por frente.', 'automations', { prefillWorkspace: true, agent: automationAgent?.backend || selectedAgent });
+              }}
+              className={classNames({ 'border-#2251F5/60 shadow-[0_24px_48px_-30px_rgba(34,81,245,0.55)]': highlightedCard === 'automations' })}
+            />
+            <InsightCard title='KPIs Financeiros Comparativos' description='Gere dashboards com KPIs de margem, payback e custo real versus orçado.' icon={<DataSheet theme='outline' size='22' fill='#4B587C' />} highlight='Ideal para reuniões de diretoria e investidores.' actionLabel='Criar relatório' onAction={() => applyTemplate('Elabore um relatório executivo com KPIs de margem, payback e custo real vs orçado.', 'reports', { prefillWorkspace: true })} className={classNames({ 'border-#2251F5/60 shadow-[0_24px_48px_-30px_rgba(34,81,245,0.55)]': highlightedCard === 'reports' })} />
+          </div>
+
+          <div className='grid gap-24px lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]'>
+            <div className='flex flex-col gap-24px'>
+              <div
+                className={classNames('appfin-card p-26px flex flex-col gap-18px transition-all duration-200', {
+                  'border-dashed border-#2251F5/45 bg-#2251F5/6': isFileDragging,
+                })}
+                style={{ minHeight: 320 }}
+                {...dragHandlers}
+              >
+                <div className='flex flex-col gap-6px'>
+                  <span className='text-16px font-semibold text-#0F172A'>Descreva a tela ou análise desejada</span>
+                  <span className='text-12px color-#4B587C'>Cole dados, arraste arquivos ou indique um diretório do workspace AppFin.</span>
+                </div>
+                <div className='border border-#E4E9F2 rd-18px bg-white/90 p-18px'>
+                  <Input.TextArea id={componentId} rows={5} placeholder={t('conversation.welcome.placeholder')} className='text-15px !bg-transparent !b-none !resize-none !p-0' value={input} onChange={(v) => setInput(v)} onFocus={handleFocus} {...compositionHandlers} onKeyDown={createKeyDownHandler(sendMessageHandler)}></Input.TextArea>
+                </div>
+                <div className='flex flex-wrap items-center justify-between gap-12px'>
+                  <div className='flex flex-wrap items-center gap-12px text-12px color-#4B587C'>
+                    <Dropdown
+                      trigger='click'
+                      droplist={
+                        <Menu
+                          onClickMenuItem={(key) => {
+                            const isFile = key === 'file';
+                            ipcBridge.dialog.showOpen
+                              .invoke({
+                                properties: isFile ? ['openFile', 'multiSelections'] : ['openDirectory'],
+                              })
+                              .then((paths) => {
+                                if (isFile) {
+                                  if (paths && paths.length > 0) {
+                                    setFiles((prev) => [...prev, ...paths]);
+                                  }
+                                  setDir('');
+                                } else {
+                                  setFiles([]);
+                                  setDir(paths?.[0] || '');
+                                }
+                              });
+                          }}
+                        >
+                          <Menu.Item key='file'>{t('conversation.welcome.uploadFile')}</Menu.Item>
+                          <Menu.Item key='dir'>{t('conversation.welcome.linkFolder')}</Menu.Item>
+                        </Menu>
+                      }
+                    >
+                      <Button type='outline' icon={<Plus theme='outline' size='16' fill='#1A3FA2' />}>
+                        Anexar recursos
+                      </Button>
+                    </Dropdown>
+                    {files.length > 0 && (
+                      <Tooltip className='!max-w-max' content={<span className='whitespace-break-spaces'>{getCleanFileNames(files).join('\n')}</span>}>
+                        <span>{files.length} arquivos selecionados</span>
+                      </Tooltip>
+                    )}
+                    {!!dir && (
+                      <Tooltip className='!max-w-max' content={<span className='whitespace-break-spaces'>{dir}</span>}>
+                        <span>Workspace: {dir}</span>
+                      </Tooltip>
+                    )}
+                    {currentModel && <MetricBadge label='Modelo ativo' value={currentModel.useModel} tone='neutral' className='!shadow-none' icon={<Lightning theme='outline' size='16' fill='#475467' />} />}
+                  </div>
+                  <div className='flex items-center gap-10px'>
+                    {selectedAgent === 'gemini' && (
+                      <Dropdown
+                        trigger='click'
+                        droplist={
+                          <Menu selectedKeys={currentModel ? [currentModel.id + currentModel.useModel] : []}>
+                            {(modelList || []).map((provider) => {
+                              const availableModels = getAvailableModels(provider);
+                              return (
+                                <Menu.ItemGroup title={provider.name} key={provider.id}>
+                                  {availableModels.map((modelName) => (
+                                    <Menu.Item
+                                      key={provider.id + modelName}
+                                      className={classNames({ '!bg-#f2f3f5': currentModel?.id + currentModel?.useModel === provider.id + modelName })}
+                                      onClick={() => {
+                                        setCurrentModel({ ...provider, useModel: modelName });
+                                      }}
+                                    >
+                                      {modelName}
+                                    </Menu.Item>
+                                  ))}
+                                </Menu.ItemGroup>
+                              );
+                            })}
+                          </Menu>
+                        }
+                      >
+                        <Button type='outline'>{currentModel ? currentModel.useModel : 'Selecionar modelo'}</Button>
+                      </Dropdown>
+                    )}
+                    <Button shape='circle' type='primary' loading={loading} disabled={(!selectedAgent || selectedAgent === 'gemini') && !currentModel} icon={<ArrowUp theme='outline' size='16' fill='white' strokeWidth={2} />} onClick={handleSend} />
+                  </div>
+                </div>
+              </div>
+
+              {availableAgents && availableAgents.length > 0 && (
+                <div className='appfin-card p-22px flex flex-col gap-16px'>
+                  <div className='flex flex-wrap items-center justify-between gap-8px'>
+                    <span className='text-14px font-semibold text-#0F172A'>Automations detectadas</span>
+                    <span className='text-12px color-#4B587C'>Selecione o agente para execução assistida</span>
+                  </div>
+                  <Space direction='horizontal' className={styles.roundedSpace} style={{ width: '100%' }}>
+                    <Radio.Group
+                      type='button'
+                      className={styles.roundedRadioGroup}
+                      value={selectedAgent}
+                      onChange={(value) => {
+                        setSelectedAgent(value as AcpBackend);
+                      }}
+                      options={availableAgents.map((agent) => ({
+                        label: (
+                          <div className='flex items-center gap-8px px-8px py-4px'>
+                            <img src={agent.backend === 'claude' ? ClaudeLogo : agent.backend === 'gemini' ? GeminiLogo : agent.backend === 'qwen' ? QwenLogo : agent.backend === 'iflow' ? IflowLogo : ''} alt={`${agent.backend} logo`} width={16} height={16} style={{ objectFit: 'contain' }} />
+                            <span className='font-medium text-13px'>{agent.name}</span>
+                          </div>
+                        ),
+                        value: agent.backend,
+                      }))}
+                    />
+                  </Space>
+                </div>
               )}
             </div>
-            <Button shape='circle' type='primary' loading={loading} disabled={(!selectedAgent || selectedAgent === 'gemini') && !currentModel} icon={<ArrowUp theme='outline' size='14' fill='white' strokeWidth={2} />} onClick={handleSend} />
+
+            <div className='flex flex-col gap-24px'>
+              <div className='appfin-card p-22px flex flex-col gap-12px'>
+                <span className='text-13px font-semibold text-#0F172A'>To-Do do Projeto</span>
+                <span className='text-12px color-#4B587C'>Acompanhe rapidamente os workspaces monitorados e o status financeiro.</span>
+                <WorkspaceBoard tasks={workspaceTasks} loading={workspaceLoading} lastUpdated={workspaceLastUpdated} onRefresh={refreshWorkspaceBoard} />
+              </div>
+              <div className='appfin-card p-22px flex flex-col gap-16px'>
+                <AuditLogPanel limit={6} />
+              </div>
+            </div>
           </div>
         </div>
-
-        {/* ACP Agents 选择区域 */}
-        {availableAgents && availableAgents.length > 0 && (
-          <Space direction='horizontal' className={styles.roundedSpace} style={{ marginTop: 16, width: '100%', justifyContent: 'center' }}>
-            <Radio.Group
-              type='button'
-              className={styles.roundedRadioGroup}
-              value={selectedAgent}
-              onChange={(value) => {
-                setSelectedAgent(value as AcpBackend);
-              }}
-              options={availableAgents.map((agent) => ({
-                label: (
-                  <div className='flex items-center gap-2'>
-                    <img src={agent.backend === 'claude' ? ClaudeLogo : agent.backend === 'gemini' ? GeminiLogo : agent.backend === 'qwen' ? QwenLogo : agent.backend === 'iflow' ? IflowLogo : ''} alt={`${agent.backend} logo`} width={16} height={16} style={{ objectFit: 'contain' }} />
-                    <span className='font-medium'>{agent.name}</span>
-                  </div>
-                ),
-                value: agent.backend,
-              }))}
-            />
-          </Space>
-        )}
       </div>
     </ConfigProvider>
   );

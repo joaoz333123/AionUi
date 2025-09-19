@@ -8,8 +8,8 @@ import { ipcBridge } from '@/common';
 import type { IDirOrFile } from '@/common/ipcBridge';
 import FlexFullContainer from '@/renderer/components/FlexFullContainer';
 import { emitter, useAddEventListener } from '@/renderer/utils/emitter';
-import { Empty, Input, Tree } from '@arco-design/web-react';
-import { Refresh, Search } from '@icon-park/react';
+import { Button, Empty, Input, Tag, Tree } from '@arco-design/web-react';
+import { Folder, Refresh, Search } from '@icon-park/react';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 const GeminiWorkspace: React.FC<{
@@ -112,31 +112,38 @@ const GeminiWorkspace: React.FC<{
   const hasOriginalFiles = files.length > 0 && files[0]?.children?.length > 0;
 
   return (
-    <div className='size-full flex flex-col'>
-      <div className='px-16px pb-8px flex items-center justify-start gap-4px'>
-        <span className='font-bold text-14px'>{t('common.file')}</span>
-        <Refresh className={loading ? 'loading lh-[1] flex' : 'flex'} theme='outline' fill='#333' onClick={refreshWorkspace} />
+    <div className='appfin-workspace-panel size-full flex flex-col gap-12px'>
+      <div className='appfin-workspace-header'>
+        <div className='flex items-center gap-8px'>
+          <span className='appfin-section-title text-13px flex items-center gap-6px'>
+            <Folder theme='outline' size='16' fill='#1A3FA2' /> {t('common.file')}
+          </span>
+          {customWorkspace && <Tag color='orange'>Custom</Tag>}
+        </div>
+        <Button size='mini' type='text' icon={<Refresh className={loading ? 'loading lh-[1] flex' : 'flex'} theme='outline' size='14' fill='#1A3FA2' />} onClick={refreshWorkspace}>
+          Atualizar
+        </Button>
       </div>
       {hasOriginalFiles && (
-        <div className='px-16px pb-8px'>
-          <Input className='w-full' placeholder={t('conversation.workspace.searchPlaceholder')} value={searchText} onChange={setSearchText} allowClear prefix={<Search theme='outline' size='14' fill='#333' />} />
+        <div className='appfin-workspace-search'>
+          <Input className='w-full' placeholder={t('conversation.workspace.searchPlaceholder')} value={searchText} onChange={setSearchText} allowClear prefix={<Search theme='outline' size='14' fill='#1A3FA2' />} />
         </div>
       )}
-      <FlexFullContainer containerClassName='overflow-y-auto'>
+      <FlexFullContainer containerClassName='appfin-workspace-tree overflow-y-auto'>
         {!hasFile ? (
-          <div className=' flex-1 size-full flex items-center justify-center px-16px box-border'>
+          <div className='flex-1 size-full flex items-center justify-center px-18px box-border'>
             <Empty
               description={
-                <div>
-                  <span className='color-#6b7280 font-bold text-14px'>{t('conversation.workspace.empty')}</span>
-                  <div>{t('conversation.workspace.emptyDescription')}</div>
+                <div className='flex flex-col gap-6px items-center text-center'>
+                  <span className='color-#4B587C font-semibold text-13px'>{t('conversation.workspace.empty')}</span>
+                  <div className='text-12px color-#6b7280'>{t('conversation.workspace.emptyDescription')}</div>
                 </div>
               }
             />
           </div>
         ) : (
           <Tree
-            className={'!px-16px'}
+            className='!px-18px appfin-workspace-treeview'
             showLine
             selectedKeys={selected}
             treeData={filteredFiles}

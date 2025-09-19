@@ -31,8 +31,8 @@ export class ClientFactory {
           baseURL: provider.baseUrl,
           timeout: options.timeout,
           defaultHeaders: {
-            'HTTP-Referer': 'https://aionui.com',
-            'X-Title': 'AionUi',
+            'HTTP-Referer': 'https://appfin.app',
+            'X-Title': 'AppFin',
           },
           ...(options.baseConfig as OpenAIClientConfig),
         };
@@ -73,8 +73,8 @@ export class ClientFactory {
           baseURL: provider.baseUrl,
           timeout: options.timeout,
           defaultHeaders: {
-            'HTTP-Referer': 'https://aionui.com',
-            'X-Title': 'AionUi',
+            'HTTP-Referer': 'https://appfin.app',
+            'X-Title': 'AppFin',
           },
           ...(options.baseConfig as OpenAIClientConfig),
         };

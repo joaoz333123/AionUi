@@ -13,6 +13,7 @@ import { Plus } from '@icon-park/react';
 import classNames from 'classnames';
 import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useAuditTrail } from '@/renderer/hooks/useAuditTrail';
 
 const useGeminiSendBoxDraft = getSendBoxDraftHook('gemini', {
   _type: 'gemini',
@@ -112,6 +113,7 @@ const GeminiSendBox: React.FC<{
 }> = ({ conversation_id, model }) => {
   const { t } = useTranslation();
   const { thought, running } = useGeminiMessage(conversation_id);
+  const { log: logAudit } = useAuditTrail();
 
   const { atPath, uploadFile, setAtPath, setUploadFile, content, setContent } = useSendBoxDraft(conversation_id);
 
@@ -128,6 +130,7 @@ const GeminiSendBox: React.FC<{
   const onSendHandler = async (message: string) => {
     if (!model?.useModel) return;
     const msg_id = uuid();
+    const preview = message.replace(/\s+/g, ' ').trim().slice(0, 160);
     message = processMessageWithFiles(message);
     addMessage(
       {
@@ -141,39 +144,56 @@ const GeminiSendBox: React.FC<{
       },
       true
     );
-    await ipcBridge.geminiConversation.sendMessage.invoke({
-      input: message,
-      msg_id,
-      conversation_id,
-      files: uploadFile,
-    });
-    emitter.emit('gemini.selected.file.clear');
-    if (uploadFile.length) {
-      emitter.emit('gemini.workspace.refresh');
+    try {
+      await ipcBridge.geminiConversation.sendMessage.invoke({
+        input: message,
+        msg_id,
+        conversation_id,
+        files: uploadFile,
+      });
+      logAudit({
+        label: 'Prompt enviado ao Gemini',
+        severity: 'info',
+        backend: 'gemini',
+        conversationId: conversation_id,
+        metadata: {
+          preview,
+          attachments: uploadFile.length,
+          workspaceRefs: atPath.length,
+        },
+      });
+      emitter.emit('gemini.selected.file.clear');
+      if (uploadFile.length) {
+        emitter.emit('gemini.workspace.refresh');
+      }
+      clearFiles();
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : JSON.stringify(error);
+      logAudit({
+        label: 'Falha ao enviar prompt ao Gemini',
+        severity: 'error',
+        backend: 'gemini',
+        conversationId: conversation_id,
+        detail,
+        metadata: {
+          preview,
+          attachmentsTried: uploadFile.length,
+        },
+      });
+      throw error;
     }
-    clearFiles();
   };
 
   useAddEventListener('gemini.selected.file', setAtPath);
 
   return (
-    <div className='max-w-800px w-full  mx-auto flex flex-col'>
+    <div className='appfin-sendbox-container max-w-840px w-full mx-auto flex flex-col gap-14px'>
       {thought.subject ? (
-        <div
-          className=' px-10px py-10px rd-20px text-14px pb-40px  lh-20px color-#86909C'
-          style={{
-            background: 'linear-gradient(90deg, #F0F3FF 0%, #F2F2F2 100%)',
-            transform: 'translateY(36px)',
-          }}
-        >
-          <Tag color='arcoblue' size='small' className={'float-left mr-4px'}>
+        <div className='appfin-thought-banner'>
+          <Tag color='arcoblue' size='small' className='appfin-thought-tag'>
             {thought.subject}
           </Tag>
-          {/* <FlexFullContainer> */}
-          {/* <div className="text-nowrap overflow-hidden text-ellipsis"> */}
-          {thought.description}
-          {/* </div> */}
-          {/* </FlexFullContainer> */}
+          <span className='appfin-thought-text'>{thought.description}</span>
         </div>
       ) : null}
 
@@ -183,12 +203,28 @@ const GeminiSendBox: React.FC<{
         loading={running}
         disabled={!model?.useModel}
         placeholder={model?.useModel ? '' : t('conversation.chat.noModelSelected')}
-        onStop={() => {
-          return ipcBridge.conversation.stop.invoke({ conversation_id }).then(() => {
-            console.log('stopStream');
+        onStop={async () => {
+          logAudit({
+            label: 'Interrupção manual do streaming',
+            severity: 'warning',
+            backend: 'gemini',
+            conversationId: conversation_id,
           });
+          try {
+            await ipcBridge.conversation.stop.invoke({ conversation_id });
+          } catch (error) {
+            const detail = error instanceof Error ? error.message : JSON.stringify(error);
+            logAudit({
+              label: 'Falha ao interromper geração Gemini',
+              severity: 'error',
+              backend: 'gemini',
+              conversationId: conversation_id,
+              detail,
+            });
+            throw error;
+          }
         }}
-        className={classNames('z-10 ', {
+        className={classNames('z-10 appfin-sendbox', {
           'mt-0px': !!thought.subject,
         })}
         onFilesAdded={handleFilesAdded}
@@ -197,9 +233,9 @@ const GeminiSendBox: React.FC<{
         tools={
           <>
             <Button
-              type='secondary'
+              type='outline'
               shape='circle'
-              icon={<Plus theme='outline' size='14' strokeWidth={2} fill='#333' />}
+              icon={<Plus theme='outline' size='14' strokeWidth={2} fill='#1A3FA2' />}
               onClick={() => {
                 ipcBridge.dialog.showOpen
                   .invoke({
@@ -213,7 +249,7 @@ const GeminiSendBox: React.FC<{
               }}
             ></Button>
             {model && (
-              <Button className={'ml-4px'} shape='round'>
+              <Button className='ml-4px !px-14px !h-32px' type='text' shape='round'>
                 {model.useModel}
               </Button>
             )}
@@ -227,7 +263,7 @@ const GeminiSendBox: React.FC<{
                   color='blue'
                   key={path}
                   closable
-                  className={'mr-4px'}
+                  className='mr-4px appfin-attachment-tag'
                   onClose={() => {
                     setUploadFile(uploadFile.filter((v) => v !== path));
                   }}
@@ -241,7 +277,7 @@ const GeminiSendBox: React.FC<{
                 key={path}
                 color='gray'
                 closable
-                className={'mr-4px'}
+                className='mr-4px appfin-attachment-tag'
                 onClose={() => {
                   const newAtPath = atPath.filter((v) => v !== path);
                   emitter.emit('gemini.selected.file', newAtPath);

@@ -14,37 +14,54 @@ enum StreamProcessingStatus {
   Error,
 }
 
+const extractEventValue = <T = unknown>(event: ServerGeminiStreamEvent): T | undefined => {
+  if (Object.prototype.hasOwnProperty.call(event, 'value')) {
+    return (event as { value?: T }).value;
+  }
+  return undefined;
+};
+
 export const processGeminiStreamEvents = async (stream: AsyncIterable<ServerGeminiStreamEvent>, config: Config, onStreamEvent: (event: { type: ServerGeminiStreamEvent['type']; data: any }) => void): Promise<StreamProcessingStatus> => {
   for await (const event of stream) {
+    const payload = extractEventValue(event);
     switch (event.type) {
       case ServerGeminiEventType.Thought:
-        onStreamEvent({ type: event.type, data: event.value });
+        onStreamEvent({ type: event.type, data: payload });
         break;
       case ServerGeminiEventType.Content:
-        onStreamEvent({ type: event.type, data: event.value });
+        onStreamEvent({ type: event.type, data: payload });
         break;
       case ServerGeminiEventType.ToolCallRequest:
-        onStreamEvent({ type: event.type, data: event.value });
+        onStreamEvent({ type: event.type, data: payload });
         break;
 
       case ServerGeminiEventType.Error:
         {
+          const errorPayload = payload && typeof payload === 'object' && 'error' in (payload as Record<string, unknown>) ? (payload as { error?: unknown }).error : payload;
           onStreamEvent({
             type: event.type,
-            data: parseAndFormatApiError(event.value.error, config.getContentGeneratorConfig().authType),
+            data: parseAndFormatApiError(errorPayload, config.getContentGeneratorConfig().authType),
           });
         }
         break;
       case ServerGeminiEventType.UserCancelled:
+        onStreamEvent({ type: event.type, data: payload });
+        break;
       case ServerGeminiEventType.ChatCompressed:
+        onStreamEvent({ type: event.type, data: payload });
+        break;
+      case ServerGeminiEventType.MaxSessionTurns:
+        onStreamEvent({ type: event.type, data: payload });
+        break;
+      case ServerGeminiEventType.Finished:
+        onStreamEvent({ type: event.type, data: payload });
+        break;
+      case ServerGeminiEventType.LoopDetected:
+        onStreamEvent({ type: event.type, data: undefined });
+        break;
       case ServerGeminiEventType.ToolCallConfirmation:
       case ServerGeminiEventType.ToolCallResponse:
-      case ServerGeminiEventType.MaxSessionTurns:
-      case ServerGeminiEventType.Finished:
-      case ServerGeminiEventType.LoopDetected:
-        {
-          console.log('event>>>>>>>>>>>>>>>>>>>', event);
-        }
+        onStreamEvent({ type: event.type, data: payload });
         break;
       default: {
         // enforces exhaustive switch-case
