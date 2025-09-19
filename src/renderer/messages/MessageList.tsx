@@ -18,15 +18,37 @@ import MessageText from './MessagetText';
 
 const MessageItem: React.FC<{ message: TMessage }> = HOC((props) => {
   const { message } = props as { message: TMessage };
+  const isAssistant = message.position === 'left';
+  const isUser = message.position === 'right';
+  const alignment = isAssistant ? 'justify-start' : isUser ? 'justify-end' : 'justify-center';
+  const columnAlignment = isAssistant ? 'items-start' : isUser ? 'items-end' : 'items-center';
+
   return (
-    <div
-      className={classNames('flex items-start message-item [&>div]:max-w-95% min-w-300px px-8px m-t-10px max-w-780px mx-auto', message.type, {
-        'justify-center': message.position === 'center',
-        'justify-end': message.position === 'right',
-        'justify-start': message.position === 'left',
-      })}
-    >
-      {props.children}
+    <div className={classNames('appfin-message-row w-full px-12px', alignment)}>
+      <div
+        className={classNames('flex flex-col gap-8px max-w-820px w-full', columnAlignment, {
+          'appfin-message-row--assistant': isAssistant,
+          'appfin-message-row--user': isUser,
+        })}
+      >
+        {isAssistant && (
+          <div className='appfin-message-meta'>
+            <span className='appfin-message-author'>AppFin Assistente</span>
+            <span className='appfin-message-disclaimer'>Conteúdo gerado com Gemini</span>
+          </div>
+        )}
+        {isUser && <div className='appfin-message-meta appfin-message-meta--user'>Você</div>}
+        <div
+          className={classNames('appfin-message-card', {
+            'appfin-message-card--assistant': isAssistant,
+            'appfin-message-card--user': isUser,
+            'appfin-message-card--system': !isAssistant && !isUser,
+          })}
+        >
+          {props.children}
+        </div>
+        {isAssistant && <div className='appfin-message-footnote'>Revise dados sensíveis antes de compartilhar.</div>}
+      </div>
     </div>
   );
 })(({ message }) => {
@@ -65,7 +87,7 @@ const MessageList: React.FC<{ className?: string }> = ({ className }) => {
   }, [list]);
 
   return (
-    <div className='flex-1 overflow-auto h-full pb-10px box-border' ref={ref}>
+    <div className={classNames('flex-1 overflow-auto h-full pb-24px box-border appfin-message-scroll', className)} ref={ref}>
       {list.map((message) => {
         return <MessageItem message={message} key={message.id}></MessageItem>;
       })}

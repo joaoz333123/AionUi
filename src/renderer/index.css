@@ -1,3 +1,439 @@
+:root {
+  font-family: 'Poppins', 'Inter', 'Segoe UI', system-ui, sans-serif;
+  color: #101828;
+  background-color: #f4f7ff;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: linear-gradient(140deg, rgba(34, 81, 245, 0.08) 0%, rgba(29, 191, 115, 0.06) 100%);
+  color: inherit;
+}
+
+.layout {
+  background-color: transparent;
+}
+
+.layout-sider {
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(18px);
+  border-right: 1px solid rgba(228, 233, 242, 0.9);
+}
+
+.layout-sider-header {
+  background: linear-gradient(135deg, rgba(34, 81, 245, 0.12) 0%, rgba(29, 191, 115, 0.08) 100%);
+  border-bottom: 1px solid rgba(228, 233, 242, 0.5);
+}
+
+.layout-content {
+  background: radial-gradient(circle at top right, rgba(34, 81, 245, 0.08), transparent 50%), radial-gradient(circle at bottom left, rgba(29, 191, 115, 0.08), transparent 45%), #f7f9ff;
+}
+
+.layout-content > .arco-layout-content {
+  background-color: transparent;
+}
+
+.appfin-surface-card {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.95), rgba(245, 247, 255, 0.9));
+  border: 1px solid rgba(228, 233, 242, 0.9);
+  border-radius: 18px;
+  box-shadow: 0 25px 45px -30px rgba(20, 46, 130, 0.35);
+}
+
+.appfin-mosaic {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+}
+
+.appfin-mosaic-tile {
+  position: relative;
+  padding-bottom: 56%;
+  border-radius: 14px;
+  background: linear-gradient(145deg, rgba(34, 81, 245, 0.18), rgba(29, 191, 115, 0.15));
+  overflow: hidden;
+}
+
+.appfin-mosaic-tile::after {
+  content: '';
+  position: absolute;
+  inset: 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.65);
+  border: 1px dashed rgba(34, 81, 245, 0.35);
+}
+
+.appfin-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  background: rgba(34, 81, 245, 0.12);
+  color: #1a3fa2;
+}
+
+.appfin-section-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: #1a3fa2;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.appfin-message-row {
+  display: flex;
+  margin-top: 16px;
+}
+
+.appfin-message-row:first-of-type {
+  margin-top: 0;
+}
+
+.appfin-message-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #1a3fa2;
+}
+
+.appfin-message-meta--user {
+  color: #087748;
+}
+
+.appfin-message-author {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.appfin-message-disclaimer {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(34, 81, 245, 0.12);
+  color: #1a3fa2;
+}
+
+.appfin-message-card {
+  width: 100%;
+  border-radius: 18px;
+  padding: 18px 22px;
+  border: 1px solid rgba(228, 233, 242, 0.88);
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 26px 48px -40px rgba(17, 24, 40, 0.4);
+  transition:
+    box-shadow 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.appfin-message-card--assistant {
+  border-color: rgba(34, 81, 245, 0.32);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(231, 236, 255, 0.9) 100%);
+}
+
+.appfin-message-card--assistant:hover {
+  box-shadow: 0 28px 52px -36px rgba(34, 81, 245, 0.45);
+}
+
+.appfin-message-card--user {
+  border-color: rgba(8, 119, 72, 0.28);
+  background: rgba(8, 119, 72, 0.12);
+  box-shadow: 0 26px 48px -40px rgba(8, 119, 72, 0.32);
+}
+
+.appfin-message-card--system {
+  background: rgba(15, 23, 42, 0.92);
+  color: #f8fafc;
+  border-color: rgba(15, 23, 42, 0.5);
+  box-shadow: 0 22px 42px -36px rgba(15, 23, 42, 0.4);
+}
+
+.appfin-message-content {
+  color: #0f172a;
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.appfin-message-card--user .appfin-message-content {
+  color: #083c2a;
+}
+
+.appfin-message-card--system .appfin-message-content {
+  color: #f8fafc;
+}
+
+.appfin-message-footnote {
+  font-size: 11px;
+  color: #4b587c;
+  max-width: 520px;
+}
+
+.appfin-message-callout {
+  width: 100%;
+  border-radius: 14px;
+  padding: 12px 14px;
+  border: 1px solid rgba(34, 81, 245, 0.18);
+  background: rgba(34, 81, 245, 0.08);
+  font-size: 13px;
+  color: #1a3fa2;
+}
+
+.appfin-message-callout--warning {
+  background: rgba(255, 170, 43, 0.12);
+  border-color: rgba(255, 170, 43, 0.32);
+  color: #b45c00;
+}
+
+.appfin-message-callout--error {
+  background: rgba(244, 63, 94, 0.12);
+  border-color: rgba(244, 63, 94, 0.3);
+  color: #b42318;
+}
+
+.appfin-message-callout--success {
+  background: rgba(29, 191, 115, 0.12);
+  border-color: rgba(29, 191, 115, 0.28);
+  color: #087748;
+}
+
+.appfin-message-callout--neutral {
+  background: rgba(15, 23, 42, 0.08);
+  border-color: rgba(15, 23, 42, 0.18);
+  color: #0f172a;
+}
+
+.appfin-message-scroll {
+  padding-right: 8px;
+  scrollbar-width: thin;
+}
+
+.appfin-message-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+
+.appfin-message-scroll::-webkit-scrollbar-thumb {
+  background: rgba(26, 63, 162, 0.28);
+  border-radius: 999px;
+}
+
+.appfin-conversation-shell {
+  background: transparent;
+}
+
+.appfin-conversation-stream {
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(245, 247, 255, 0.92) 100%);
+  border-radius: 24px;
+  border: 1px solid rgba(228, 233, 242, 0.92);
+  box-shadow: 0 32px 68px -48px rgba(17, 24, 40, 0.45);
+  overflow: hidden;
+}
+
+.appfin-conversation-stream .appfin-message-scroll {
+  padding: 28px 28px 22px;
+}
+
+.appfin-ai-disclaimer {
+  font-size: 12px;
+  color: #4b587c;
+  background: rgba(34, 81, 245, 0.08);
+  border: 1px dashed rgba(34, 81, 245, 0.24);
+  padding: 12px 16px;
+  border-radius: 14px;
+}
+
+.appfin-safety-indicator {
+  transition:
+    background-color 0.25s ease,
+    color 0.25s ease,
+    border-color 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+.appfin-audit-empty {
+  border: 1px dashed rgba(34, 81, 245, 0.24);
+  border-radius: 14px;
+  padding: 18px;
+  background: rgba(255, 255, 255, 0.78);
+}
+
+.appfin-audit-item {
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.appfin-audit-item:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 22px 48px -24px rgba(26, 63, 162, 0.35);
+}
+
+.appfin-sendbox-container {
+  position: relative;
+}
+
+.appfin-sendbox-wrapper {
+  width: 100%;
+}
+
+.appfin-sendbox-surface {
+  position: relative;
+  padding: 20px;
+  border-radius: 22px;
+  border: 1px solid rgba(228, 233, 242, 0.92);
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow: 0 26px 52px -42px rgba(17, 24, 40, 0.38);
+  transition:
+    box-shadow 0.25s ease,
+    border-color 0.25s ease;
+}
+
+.appfin-sendbox-surface:focus-within {
+  box-shadow: 0 34px 68px -44px rgba(34, 81, 245, 0.45);
+  border-color: rgba(34, 81, 245, 0.45);
+}
+
+.appfin-sendbox-surface--dragging {
+  border-style: dashed;
+  border-color: rgba(34, 81, 245, 0.5);
+  background: rgba(34, 81, 245, 0.08);
+}
+
+.appfin-sendbox-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.appfin-sendbox-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  color: #4b587c;
+  font-size: 12px;
+}
+
+.appfin-sendbox .arco-input {
+  font-size: 14px;
+}
+
+.appfin-attachment-tag {
+  background: rgba(34, 81, 245, 0.1);
+  border-color: rgba(34, 81, 245, 0.28);
+  color: #1a3fa2;
+}
+
+.appfin-attachment-tag.arco-tag {
+  border-radius: 999px;
+}
+
+.appfin-thought-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  border-radius: 18px;
+  padding: 12px 16px;
+  background: linear-gradient(135deg, rgba(34, 81, 245, 0.14), rgba(29, 191, 115, 0.1));
+  border: 1px solid rgba(34, 81, 245, 0.25);
+  color: #4b587c;
+}
+
+.appfin-thought-tag {
+  margin-right: 0 !important;
+}
+
+.appfin-thought-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+}
+
+.appfin-workspace-panel {
+  padding: 18px;
+  border-radius: 22px;
+  border: 1px solid rgba(228, 233, 242, 0.9);
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 24px 54px -46px rgba(17, 24, 40, 0.38);
+}
+
+.appfin-workspace-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.appfin-workspace-search {
+  padding-top: 6px;
+}
+
+.appfin-workspace-tree {
+  border-radius: 18px;
+  border: 1px solid rgba(228, 233, 242, 0.7);
+  background: rgba(248, 250, 255, 0.7);
+  padding: 6px 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.appfin-workspace-treeview .arco-tree-node-title {
+  transition: color 0.2s ease;
+}
+
+.appfin-workspace-treeview .arco-tree-node-title:hover {
+  color: #1a3fa2;
+}
+
+.appfin-workspace-treeview .arco-tree-node-selected > .arco-tree-node-title {
+  color: #1a3fa2;
+  font-weight: 600;
+}
+
+.appfin-workspace-treeview .arco-tree-node-title {
+  font-size: 13px;
+}
+
+@media (prefers-contrast: more) {
+  .appfin-message-card,
+  .appfin-sendbox-surface,
+  .appfin-workspace-panel {
+    box-shadow: none;
+    border-color: rgba(15, 23, 42, 0.6);
+  }
+
+  .appfin-message-card--assistant {
+    background: #ffffff;
+  }
+
+  .appfin-message-card--user {
+    background: #e7f4ec;
+  }
+
+  .appfin-ai-disclaimer {
+    border-style: solid;
+  }
+
+  .appfin-safety-indicator,
+  .appfin-audit-item {
+    box-shadow: none;
+    border-style: solid;
+  }
+
+  .appfin-audit-empty {
+    border-style: solid;
+  }
+}
+
 .loading {
   animation: loading 1s linear infinite;
 }
@@ -37,63 +473,59 @@
 
 /* Apply dark mode to the entire page */
 html {
-  /* Use a smooth transition for better UX */
   transition:
     filter 0.3s ease,
     background-color 0.3s ease;
 }
 html[data-theme='dark'] {
-  /* Set a light background that will become dark when inverted */
   background-color: #f0f0f0;
-
-  /* Invert colors and adjust hue/contrast for better readability */
   filter: invert(1) hue-rotate(180deg) contrast(0.9) brightness(1.1);
 }
 
 [data-theme='dark'] body {
-  /* Ensure body doesn't override the background */
   background-color: transparent;
 }
 
 /* Revert inversion for media elements to show them normally */
-html[data-theme="dark"] img, 
-html[data-theme="dark"] video, 
-html[data-theme="dark"] iframe, 
-html[data-theme="dark"] embed, 
-html[data-theme="dark"] object,
-html[data-theme="dark"] canvas,
-/* Also handle background images */
-html[data-theme="dark"] [style*="background-image"],
-/* Common image containers */
-html[data-theme="dark"] .image,
-html[data-theme="dark"] .logo,
-html[data-theme="dark"] .avatar,
-html[data-theme="dark"] .thumbnail,
-html[data-theme="dark"] .photo,
-/* AionUi logo container */
-html[data-theme="dark"] .layout-sider-header > div:first-child {
-  /* Double inversion cancels out, showing original colors */
+html[data-theme='dark'] img,
+html[data-theme='dark'] video,
+html[data-theme='dark'] iframe,
+html[data-theme='dark'] embed,
+html[data-theme='dark'] object,
+html[data-theme='dark'] canvas,
+html[data-theme='dark'] [style*='background-image'],
+html[data-theme='dark'] .image,
+html[data-theme='dark'] .logo,
+html[data-theme='dark'] .avatar,
+html[data-theme='dark'] .thumbnail,
+html[data-theme='dark'] .photo,
+html[data-theme='dark'] .layout-sider-header > div:first-child {
   filter: invert(1) hue-rotate(180deg);
-
-  /* Smooth transition for better UX */
   transition: filter 0.3s ease;
 }
 
-/* Handle elements that might contain mixed content */
+html[data-theme='dark'] .appfin-safety-indicator,
+html[data-theme='dark'] .appfin-audit-item {
+  box-shadow: 0 28px 60px -36px rgba(0, 0, 0, 0.6);
+  border-color: rgba(255, 255, 255, 0.32);
+}
+
+html[data-theme='dark'] .appfin-audit-empty {
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
 [data-theme='dark'] .content-area img,
 [data-theme='dark'] .post-content img,
 [data-theme='dark'] article img {
   filter: invert(1) hue-rotate(180deg);
 }
 
-/* Fix for elements that should remain dark */
 [data-theme='dark'] input[type='color'],
 [data-theme='dark'] progress,
 [data-theme='dark'] meter {
   filter: invert(1) hue-rotate(180deg);
 }
 
-/* Improve contrast for text elements */
 [data-theme='dark'] h1,
 [data-theme='dark'] h2,
 [data-theme='dark'] h3,
@@ -110,7 +542,6 @@ html[data-theme="dark"] .layout-sider-header > div:first-child {
   text-shadow: none;
 }
 
-/* Handle code blocks and pre-formatted text */
 [data-theme='dark'] code,
 [data-theme='dark'] pre,
 [data-theme='dark'] .code-block,
@@ -119,7 +550,6 @@ html[data-theme="dark"] .layout-sider-header > div:first-child {
   border-radius: 4px;
 }
 
-/* Fix for form elements that might look weird */
 [data-theme='dark'] input,
 [data-theme='dark'] textarea,
 [data-theme='dark'] select,
@@ -127,7 +557,6 @@ html[data-theme="dark"] .layout-sider-header > div:first-child {
   transition: filter 0.3s ease;
 }
 
-/* Add a toggle class for easier JavaScript control */
 [data-theme='dark'] .dark-mode-disabled {
   filter: none !important;
 }
@@ -142,7 +571,6 @@ html[data-theme="dark"] .layout-sider-header > div:first-child {
   filter: none !important;
 }
 
-/* Handle specific UI elements that might need adjustment */
 [data-theme='dark'] .button,
 [data-theme='dark'] .btn,
 [data-theme='dark'] .card,
@@ -151,7 +579,6 @@ html[data-theme="dark"] .layout-sider-header > div:first-child {
   border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
-/* Design light scrollbar that becomes dark when inverted */
 [data-theme='dark'] ::-webkit-scrollbar {
   width: 12px;
 }

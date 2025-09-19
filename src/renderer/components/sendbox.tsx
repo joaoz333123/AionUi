@@ -6,7 +6,8 @@
 
 import { Button, Input, Message } from '@arco-design/web-react';
 import { ArrowUp } from '@icon-park/react';
-import React, { useRef, useState } from 'react';
+import React, { useState } from 'react';
+import classNames from 'classnames';
 import { useTranslation } from 'react-i18next';
 import type { FileMetadata } from '../services/FileService';
 import { allSupportedExts } from '../services/FileService';
@@ -81,8 +82,13 @@ const SendBox: React.FC<{
   };
 
   return (
-    <div className={`mb-16px  ${className}`}>
-      <div className={`relative p-16px b-#E5E6EB b bg-white b-solid rd-20px  focus-within:shadow-[0px_2px_20px_rgba(77,60,234,0.1)] ${isFileDragging ? 'bg-blue-50 b-blue-300 b-dashed' : ''}`} {...dragHandlers}>
+    <div className={classNames('appfin-sendbox-wrapper', className)}>
+      <div
+        className={classNames('appfin-sendbox-surface', {
+          'appfin-sendbox-surface--dragging': isFileDragging,
+        })}
+        {...dragHandlers}
+      >
         {prefix}
         {context}
         <Input.TextArea
@@ -98,9 +104,9 @@ const SendBox: React.FC<{
           autoSize={{ minRows: 1, maxRows: 10 }}
           onKeyDown={createKeyDownHandler(sendMessageHandler)}
         ></Input.TextArea>
-        <div className='flex items-center justify-between gap-2 '>
-          <span>{tools}</span>
-          <div className='flex items-center gap-2'>
+        <div className='appfin-sendbox-footer'>
+          <span className='appfin-sendbox-tools'>{tools}</span>
+          <div className='flex items-center gap-8px'>
             {isLoading || loading ? (
               // <Loading
               //   theme="outline"

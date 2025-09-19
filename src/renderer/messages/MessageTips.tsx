@@ -36,15 +36,15 @@ const MessageTips: React.FC<{ message: IMessageTips }> = ({ message }) => {
 
   if (json)
     return (
-      <div className=' p-x-12px p-y-8px min-w-400px'>
+      <div className='appfin-message-callout appfin-message-callout--neutral'>
         <MarkdownView>{`\`\`\`json\n${JSON.stringify(data, null, 2)}\n\`\`\``}</MarkdownView>
       </div>
     );
   return (
-    <div className={classNames('bg-#f0f4ff rd-8px  p-x-12px p-y-8px flex items-start gap-4px')}>
+    <div className={classNames('appfin-message-callout appfin-message-callout--' + type, 'flex items-start gap-6px')}>
       {icon[type] || icon.warning}
       <span
-        className='whitespace-break-spaces   [word-break:break-word]'
+        className='whitespace-break-spaces [word-break:break-word]'
         dangerouslySetInnerHTML={{
           __html: content,
         }}

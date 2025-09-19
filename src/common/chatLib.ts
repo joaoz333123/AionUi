@@ -281,6 +281,13 @@ export const transformMessage = (message: IResponseMessage): TMessage => {
     case 'start':
     case 'finish':
     case 'thought':
+    case 'finish_reason':
+    case 'user_cancelled':
+    case 'chat_compressed':
+    case 'max_session_turns':
+    case 'loop_detected':
+    case 'tool_call_response':
+    case 'tool_call_confirmation':
       break;
     default:
       return {

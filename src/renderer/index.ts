@@ -32,7 +32,7 @@ const Config: React.FC<PropsWithChildren> = (props) => {
     ConfigProvider,
     {
       theme: {
-        primaryColor: '#4E5969',
+        primaryColor: '#2251F5',
       },
       locale: language === 'zh-CN' ? zhCN : language === 'zh-TW' ? zhTW : language === 'ja-JP' ? jaJP : enUS,
     },

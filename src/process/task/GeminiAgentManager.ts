@@ -93,7 +93,9 @@ export class GeminiAgentManager extends BaseAgentManager<{
       });
       data.conversation_id = this.conversation_id;
       const message = transformMessage(data);
-      addOrUpdateMessage(this.conversation_id, message);
+      if (message) {
+        addOrUpdateMessage(this.conversation_id, message);
+      }
     });
   }
   // 发送tools用户确认的消息

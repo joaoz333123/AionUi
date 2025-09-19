@@ -1,3 +1,4 @@
+import MetricBadge from '@/renderer/components/appfin/MetricBadge';
 import FlexFullContainer from '@/renderer/components/FlexFullContainer';
 import { removeStack } from '@/renderer/utils/common';
 import { Layout as ArcoLayout } from '@arco-design/web-react';
@@ -25,11 +26,11 @@ const useSiderWidthWithDray = (defaultWidth: number) => {
 
     const initDragStyle = () => {
       const originalUserSelect = document.body.style.userSelect;
-      target.classList.add('bg-#86909C/40');
+      target.classList.add('bg-#2251F5/20');
       document.body.style.userSelect = 'none';
       document.body.style.cursor = 'col-resize';
       return () => {
-        target.classList.remove('bg-#86909C/40');
+        target.classList.remove('bg-#2251F5/20');
         document.body.style.userSelect = originalUserSelect;
         document.body.style.cursor = '';
         target.style.transform = '';
@@ -40,12 +41,12 @@ const useSiderWidthWithDray = (defaultWidth: number) => {
       initDragStyle(),
       addEventListener('mousemove', (e: MouseEvent) => {
         const deltaX = startX - e.clientX;
-        const newWidth = Math.max(200, Math.min(500, siderWidth + deltaX));
+        const newWidth = Math.max(240, Math.min(500, siderWidth + deltaX));
         target.style.transform = `translateX(${siderWidth - newWidth}px)`;
       }),
       addEventListener('mouseup', (e) => {
         const deltaX = startX - e.clientX;
-        const newWidth = Math.max(200, Math.min(500, siderWidth + deltaX));
+        const newWidth = Math.max(240, Math.min(500, siderWidth + deltaX));
         setSiderWidth(newWidth);
         remove();
       })
@@ -54,7 +55,7 @@ const useSiderWidthWithDray = (defaultWidth: number) => {
 
   const dragContext = (
     <div
-      className={`absolute left-0 top-0 bottom-0 w-6px cursor-col-resize  z-10 hover:bg-#86909C/20`}
+      className='absolute left-0 top-0 bottom-0 w-6px cursor-col-resize z-10 hover:bg-#2251F5/25 transition-all duration-150'
       onMouseDown={handleDragStart}
       onDoubleClick={() => {
         setSiderWidth(defaultWidth);
@@ -63,6 +64,20 @@ const useSiderWidthWithDray = (defaultWidth: number) => {
   );
 
   return { siderWidth, dragContext };
+};
+
+const backendLogo = (backend?: string) => {
+  switch (backend) {
+    case 'claude':
+      return ClaudeLogo;
+    case 'qwen':
+      return QwenLogo;
+    case 'iflow':
+      return IflowLogo;
+    case 'gemini':
+    default:
+      return GeminiLogo;
+  }
 };
 
 const ChatLayout: React.FC<{
@@ -74,41 +89,45 @@ const ChatLayout: React.FC<{
 }> = (props) => {
   const [rightSiderCollapsed, setRightSiderCollapsed] = useState(false);
 
-  const { siderWidth, dragContext } = useSiderWidthWithDray(266);
+  const { siderWidth, dragContext } = useSiderWidthWithDray(300);
   const { backend } = props;
 
   return (
-    <ArcoLayout className={'size-full'}>
-      <ArcoLayout.Content>
-        <ArcoLayout.Header className={'flex items-center justify-between p-16px gap-16px h-96px !bg-#F7F8FA'}>
-          <FlexFullContainer className='h-full'>
-            <span className=' ml-16px font-bold text-16px inline-block overflow-hidden text-ellipsis whitespace-nowrap w-full max-w-60%'>{props.title}</span>
-            {backend && (
-              <div className='  ml-16px flex items-center gap-2 bg-[#f2f3f5] w-fit rounded-full px-[8px] py-[2px]'>
-                <img src={backend === 'claude' ? ClaudeLogo : backend === 'gemini' ? GeminiLogo : backend === 'qwen' ? QwenLogo : backend === 'iflow' ? IflowLogo : ''} alt={`${backend} logo`} width={16} height={16} style={{ objectFit: 'contain' }} />
-                <span className='font-medium'>{backend}</span>
+    <ArcoLayout className='size-full bg-transparent'>
+      <ArcoLayout>
+        <ArcoLayout.Header className='px-28px py-20px bg-transparent border-b border-#E4E9F2/80'>
+          <div className='flex flex-col gap-12px'>
+            <div className='flex flex-wrap items-center justify-between gap-12px'>
+              <FlexFullContainer className='h-full'>
+                <div className='flex flex-col gap-6px'>
+                  <span className='text-20px font-semibold text-#0F172A'>{props.title}</span>
+                  <span className='text-12px color-#4B587C'>Acompanhe o diálogo e registre entregáveis diretamente no workspace.</span>
+                </div>
+              </FlexFullContainer>
+              <div className='flex items-center gap-12px'>
+                {backend && <MetricBadge label='Agente em uso' value={backend.toUpperCase()} icon={<img src={backendLogo(backend)} alt={`${backend} logo`} width={16} height={16} />} className='!shadow-none min-w-0' />}
+                {rightSiderCollapsed && (
+                  <div className='flex items-center gap-12px'>
+                    <MetricBadge label='Workspace' value='Oculto' tone='warning' className='!shadow-none min-w-0' />
+                    <ExpandRight onClick={() => setRightSiderCollapsed(false)} className='cursor-pointer flex' theme='outline' size='24' fill='#1A3FA2' strokeWidth={3} />
+                  </div>
+                )}
               </div>
-            )}
-          </FlexFullContainer>
-
-          {rightSiderCollapsed && (
-            <div className='flex items-center gap-16px'>
-              <ExpandRight onClick={() => setRightSiderCollapsed(false)} className='cursor-pointer flex' theme='outline' size='24' fill='#86909C' strokeWidth={3} />
             </div>
-          )}
+          </div>
         </ArcoLayout.Header>
-        <ArcoLayout.Content className={'h-[calc(100%-106px)] bg-#F9FAFB'}>{props.children}</ArcoLayout.Content>
-      </ArcoLayout.Content>
+        <ArcoLayout.Content className='bg-transparent'>
+          <div className='h-[calc(100vh-220px)] min-h-520px bg-white/70 rd-24px m-24px shadow-[0_32px_60px_-40px_rgba(26,63,162,0.45)] border border-#E4E9F2/90 overflow-hidden'>{props.children}</div>
+        </ArcoLayout.Content>
+      </ArcoLayout>
 
-      <ArcoLayout.Sider width={siderWidth} collapsedWidth={0} collapsed={rightSiderCollapsed} className={'!bg-#F7F8FA relative'}>
-        {/* Drag handle */}
-        {/* <div className={`absolute left-0 top-0 bottom-0 w-6px cursor-col-resize transition-all duration-200 z-10 ${isDragging ? 'bg-#86909C/40' : 'hover:bg-#86909C/20'}`} onMouseDown={handleDragStart} onDoubleClick={handleDoubleClick} /> */}
+      <ArcoLayout.Sider width={siderWidth} collapsedWidth={0} collapsed={rightSiderCollapsed} className='!bg-transparent relative'>
         {dragContext}
-        <ArcoLayout.Header className={'flex items-center justify-start p-16px gap-16px h-56px'}>
-          <div className='flex-1'>{props.siderTitle}</div>
-          <ExpandLeft theme='outline' size='24' fill='#86909C' className='cursor-pointer' strokeWidth={3} onClick={() => setRightSiderCollapsed(true)} />
+        <ArcoLayout.Header className='flex items-center justify-between px-22px py-18px bg-white/80 border-b border-#E4E9F2/60 rd-tr-20px rd-tl-20px'>
+          <div className='flex items-center gap-8px'>{typeof props.siderTitle === 'string' ? <span className='text-14px font-semibold text-#0F172A'>{props.siderTitle}</span> : props.siderTitle}</div>
+          <ExpandLeft theme='outline' size='24' fill='#1A3FA2' className='cursor-pointer' strokeWidth={3} onClick={() => setRightSiderCollapsed(true)} />
         </ArcoLayout.Header>
-        <ArcoLayout.Content className={'h-[calc(100%-106px)] bg-#F9FAFB'}>{props.sider}</ArcoLayout.Content>
+        <ArcoLayout.Content className='bg-white/70 border-l border-#E4E9F2/80 h-[calc(100%-72px)] rd-br-20px rd-bl-20px overflow-hidden'>{props.sider}</ArcoLayout.Content>
       </ArcoLayout.Sider>
     </ArcoLayout>
   );
