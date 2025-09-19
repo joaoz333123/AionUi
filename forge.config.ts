@@ -1,4 +1,3 @@
-import { MakerDMG } from '@electron-forge/maker-dmg';
 import { MakerZIP } from '@electron-forge/maker-zip';
 import { MakerWix } from '@electron-forge/maker-wix';
 // Import MakerSquirrel conditionally to avoid issues on non-Windows
@@ -95,20 +94,8 @@ module.exports = {
       ['win32']
     ),
 
-    // Cross-platform ZIP maker
-    new MakerZIP({}, ['darwin', 'win32']),
-
-    // macOS-specific makers
-    new MakerDMG(
-      {
-        name: apkName,
-        format: 'ULFO',
-        overwrite: true,
-        iconSize: 80,
-        icon: path.resolve(__dirname, 'resources/app.icns'),
-      },
-      ['darwin']
-    ),
+    // ZIP maker for Windows releases
+    new MakerZIP({}, ['win32']),
 
     // Linux makers - rpm优先，然后deb
     {

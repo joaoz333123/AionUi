@@ -41,7 +41,7 @@ const normalizeFinishReason = (reason: unknown): string | undefined => {
   return undefined;
 };
 
-const describeReason = (reason: string | undefined): { status: GeminiSafetyStatus; detail: string } => {
+export const describeReason = (reason: string | undefined): { status: GeminiSafetyStatus; detail: string } => {
   switch (reason) {
     case 'SAFETY':
       return {
@@ -57,6 +57,21 @@ const describeReason = (reason: string | undefined): { status: GeminiSafetyStatu
       return {
         status: 'ok',
         detail: 'Resposta finalizada sem alertas de segurança.',
+      };
+    case 'RECITATION':
+      return {
+        status: 'warning',
+        detail: 'Possível recitação literal detectada. Reescreva o prompt pedindo paráfrase ou resumo antes de continuar a conversa.',
+      };
+    case 'LANGUAGE':
+      return {
+        status: 'warning',
+        detail: 'O idioma solicitado não é suportado pelos filtros atuais. Reformule o prompt em um idioma permitido (ex.: português ou inglês).',
+      };
+    case 'FINISH_REASON_UNSPECIFIED':
+      return {
+        status: 'warning',
+        detail: 'O Gemini encerrou sem informar o motivo. Revise o retorno e ajuste o prompt para obter confirmação explícita da geração.',
       };
     case 'OTHER':
       return {
