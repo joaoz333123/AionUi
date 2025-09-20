@@ -327,38 +327,6 @@ const Guid: React.FC = () => {
         },
       });
 
-      try {
-        await ipcBridge.acpConversation.sendMessage.invoke({
-          input,
-          files: files.length > 0 ? files : undefined,
-          conversation_id: conversation.id,
-          msg_id: uuid(),
-        });
-
-        logAudit({
-          label: 'Briefing inicial enviado ao ACP',
-          severity: 'info',
-          backend: selectedAgent,
-          conversationId: conversation.id,
-          metadata: {
-            preview: sanitizedInput,
-            attachments: files.length,
-            workspace: workingDir || undefined,
-          },
-        });
-      } catch (error: any) {
-        const detail = error?.message || String(error);
-        (error as any).__appfinLogged = true;
-        logAudit({
-          label: 'Falha ao enviar mensagem inicial ACP',
-          severity: 'error',
-          backend: selectedAgent,
-          conversationId: conversation.id,
-          detail,
-        });
-        throw error;
-      }
-
       const initialMessage = {
         input,
         files: files.length > 0 ? files : undefined,
@@ -366,16 +334,26 @@ const Guid: React.FC = () => {
 
       sessionStorage.setItem(`acp_initial_message_${conversation.id}`, JSON.stringify(initialMessage));
 
+      logAudit({
+        label: 'Briefing inicial aguardando autenticação ACP',
+        severity: 'info',
+        backend: selectedAgent,
+        conversationId: conversation.id,
+        metadata: {
+          preview: sanitizedInput,
+          attachments: files.length,
+          workspace: workingDir || undefined,
+        },
+      });
+
       navigate(`/conversation/${conversation.id}`);
     } catch (error: any) {
-      if (!error?.__appfinLogged) {
-        logAudit({
-          label: 'Falha ao preparar conversa ACP',
-          severity: 'error',
-          backend: selectedAgent,
-          detail: error?.message || String(error),
-        });
-      }
+      logAudit({
+        label: 'Falha ao preparar conversa ACP',
+        severity: 'error',
+        backend: selectedAgent,
+        detail: error?.message || String(error),
+      });
 
       console.error('Failed to create ACP conversation:', error);
 

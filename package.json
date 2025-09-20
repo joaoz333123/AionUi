@@ -1,10 +1,10 @@
 {
   "name": "AionUi",
   "productName": "AionUi",
-  "version": "1.2.2",
+  "version": "1.2.3",
   "description": "Transform your command-line AI agent into a modern, efficient AI Chat interface.",
   "homepage": "https://www.aionui.com",
-  "main": ".webpack/main/index.js",
+  "main": ".webpack/main",
   "scripts": {
     "start": "electron-forge start",
     "package": "electron-forge package",

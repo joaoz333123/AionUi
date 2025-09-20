@@ -4,13 +4,12 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type { AcpBackend } from '@/common/acpTypes';
+import type { AcpBackend, AcpMessage, AcpNotification, AcpPermissionRequest, AcpRequest, AcpResponse, AcpSessionUpdate } from '@/common/acpTypes';
+import { JSONRPC_VERSION } from '@/common/acpTypes';
 import type { ChildProcess } from 'child_process';
 import { spawn } from 'child_process';
 import path from 'path';
 import fs from 'fs';
-import type { AcpMessage, AcpNotification, AcpPermissionRequest, AcpRequest, AcpResponse, AcpSessionUpdate } from '@/agent/acp/AcpAdapter';
-import { JSONRPC_VERSION } from '@/agent/acp/AcpAdapter';
 
 interface PendingRequest {
   resolve: (value: any) => void;

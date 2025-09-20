@@ -17,6 +17,7 @@
   - 2025-09-19 – `npm run lint` (NOK; 22 erros, 218 avisos concentrados em módulos legados do CLI/worker).
   - 2025-09-19 – `npm run lint` (NOK; 20 erros, 218 avisos persistem após ajustes de formatação em `utils.ts`).
   - 2025-02-19 – `npm run lint` (NOK; 3 erros e 216 avisos em módulos legados do CLI/worker).
+  - 2025-02-19 – `npm run lint` (NOK; erros de formatação Prettier após merge ACP/AppFin, corrigidos com `npx prettier --write`).
     fix_ok: pending – aguardar correção do código legado antes de repetir lint; 2025-02-19 – `npm run lint` (OK; 0 erros, 216 avisos herdados persistem nos módulos legados).
     status: open
     next: mapear esforço para tipar módulos legados (`agent/*`, `worker/*`) ou flexibilizar regras no lint config.
@@ -78,6 +79,8 @@
   attempts_nok:
   - 2025-09-20 – `npm run build` (NOK; encerrado com Ctrl+C e mensagem "Command failed: npm run package").
   - 2025-09-20 – `npm run build` (NOK; processo permanece em `electron-forge package` sem novo output por >10 minutos, exigindo abortar com Ctrl+C).
+  - 2025-02-19 – `npm run build` (NOK; forge package permanece em spinner sem feedback após ~3 min, interrompido manualmente para evitar bloqueio).
+  - 2025-09-20 – `npm run build` (NOK; pacote travou em `electron-forge package` ao gerar bundles webpack, abortado manualmente para prosseguir e registrar o log).
     fix_ok: pending – aguardar nova execução completa do build sem interrupções.
     status: open
     next: investigar flags `CI=1`/`--verbose` ou cache prévio para permitir que `electron-forge package` finalize sem intervenção manual.
