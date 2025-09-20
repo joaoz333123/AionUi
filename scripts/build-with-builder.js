@@ -21,7 +21,7 @@ try {
   const restoreMain = () => {
     try {
       const currentPackageJson = JSON.parse(fs.readFileSync(packageJsonPath, 'utf8'));
-      currentPackageJson.main = '.webpack/main';
+      currentPackageJson.main = '.webpack/main/index.js';
       fs.writeFileSync(packageJsonPath, JSON.stringify(currentPackageJson, null, 2) + '\n');
       console.log('🔄 Main entry restored on exit');
     } catch (e) {
@@ -34,10 +34,10 @@ try {
   process.on('exit', restoreMain);
   
   // 确保 Forge 能找到正确的 main 入口
-  if (packageJson.main !== '.webpack/main') {
-    packageJson.main = '.webpack/main';
+  if (packageJson.main !== '.webpack/main/index.js') {
+    packageJson.main = '.webpack/main/index.js';
     fs.writeFileSync(packageJsonPath, JSON.stringify(packageJson, null, 2) + '\n');
-    console.log('📝 Reset main entry to .webpack/main for Forge');
+    console.log('📝 Reset main entry to .webpack/main/index.js for Forge');
   }
 
   // 2. 运行 Forge 打包
@@ -60,7 +60,7 @@ try {
   // 5. 恢复 main 字段
   console.log('🔄 Restoring main entry...');
   const finalPackageJson = JSON.parse(fs.readFileSync(packageJsonPath, 'utf8'));
-  finalPackageJson.main = '.webpack/main';  // 确保恢复到正确的默认值
+  finalPackageJson.main = '.webpack/main/index.js';  // 确保恢复到正确的默认值
   fs.writeFileSync(packageJsonPath, JSON.stringify(finalPackageJson, null, 2) + '\n');
 
   console.log('✅ Build completed successfully!');
@@ -68,7 +68,7 @@ try {
   // 出错时也要恢复 main 字段
   try {
     const packageJson = JSON.parse(fs.readFileSync(packageJsonPath, 'utf8'));
-    packageJson.main = '.webpack/main';
+    packageJson.main = '.webpack/main/index.js';
     fs.writeFileSync(packageJsonPath, JSON.stringify(packageJson, null, 2) + '\n');
   } catch (e) {
     console.error('Failed to restore package.json:', e.message);

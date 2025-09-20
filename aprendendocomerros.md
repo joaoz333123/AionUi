@@ -72,3 +72,12 @@
     fix_ok: 2025-02-19 – commit aceito com mensagem `fix: handle gemini finish reason warnings` seguindo convenção exigida.
     status: fixed
     next: none
+
+- problem_id: E-20250920-01
+  cause_tech: execução de `npm run build` interrompida manualmente ao tentar capturar logs (spinner do Forge sem feedback).
+  attempts_nok:
+  - 2025-09-20 – `npm run build` (NOK; encerrado com Ctrl+C e mensagem "Command failed: npm run package").
+  - 2025-09-20 – `npm run build` (NOK; processo permanece em `electron-forge package` sem novo output por >10 minutos, exigindo abortar com Ctrl+C).
+    fix_ok: pending – aguardar nova execução completa do build sem interrupções.
+    status: open
+    next: investigar flags `CI=1`/`--verbose` ou cache prévio para permitir que `electron-forge package` finalize sem intervenção manual.
