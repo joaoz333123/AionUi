@@ -169,3 +169,160 @@ export function createAcpError(type: AcpErrorType, message: string, retryable: b
 export function isRetryableError(error: AcpError): boolean {
   return error.retryable || error.type === AcpErrorType.CONNECTION_NOT_READY;
 }
+
+export const JSONRPC_VERSION = '2.0' as const;
+
+export interface AcpRequest {
+  jsonrpc: typeof JSONRPC_VERSION;
+  id: number;
+  method: string;
+  params?: any;
+}
+
+export interface AcpResponse {
+  jsonrpc: typeof JSONRPC_VERSION;
+  id: number;
+  result?: any;
+  error?: {
+    code: number;
+    message: string;
+  };
+}
+
+export interface AcpNotification {
+  jsonrpc: typeof JSONRPC_VERSION;
+  method: string;
+  params?: any;
+}
+
+interface BaseSessionUpdate {
+  sessionId: string;
+}
+
+export interface AgentMessageChunkUpdate extends BaseSessionUpdate {
+  update: {
+    sessionUpdate: 'agent_message_chunk';
+    content: {
+      type: 'text' | 'image';
+      text?: string;
+      data?: string;
+      mimeType?: string;
+      uri?: string;
+    };
+  };
+}
+
+export interface AgentThoughtChunkUpdate extends BaseSessionUpdate {
+  update: {
+    sessionUpdate: 'agent_thought_chunk';
+    content: {
+      type: 'text';
+      text: string;
+    };
+  };
+}
+
+export interface ToolCallUpdate extends BaseSessionUpdate {
+  update: {
+    sessionUpdate: 'tool_call';
+    toolCallId: string;
+    status: 'pending' | 'in_progress' | 'completed' | 'failed';
+    title: string;
+    kind: 'read' | 'edit' | 'execute';
+    rawInput?: any;
+    content?: Array<{
+      type: 'content' | 'diff';
+      content?: {
+        type: 'text';
+        text: string;
+      };
+      path?: string;
+      oldText?: string | null;
+      newText?: string;
+    }>;
+    locations?: Array<{
+      path: string;
+    }>;
+  };
+}
+
+export interface ToolCallUpdateStatus extends BaseSessionUpdate {
+  update: {
+    sessionUpdate: 'tool_call_update';
+    toolCallId: string;
+    status: 'completed' | 'failed';
+    content?: Array<{
+      type: 'content';
+      content: {
+        type: 'text';
+        text: string;
+      };
+    }>;
+  };
+}
+
+export interface PlanUpdate extends BaseSessionUpdate {
+  update: {
+    sessionUpdate: 'plan';
+    entries: Array<{
+      content: string;
+      status: 'pending' | 'in_progress' | 'completed';
+      priority?: 'low' | 'medium' | 'high';
+    }>;
+  };
+}
+
+export interface AvailableCommandsUpdate extends BaseSessionUpdate {
+  update: {
+    sessionUpdate: 'available_commands_update';
+    availableCommands: Array<{
+      name: string;
+      description: string;
+      input?: {
+        hint?: string;
+      } | null;
+    }>;
+  };
+}
+
+export interface UserMessageChunkUpdate extends BaseSessionUpdate {
+  update: {
+    sessionUpdate: 'user_message_chunk';
+    content: {
+      type: 'text' | 'image';
+      text?: string;
+      data?: string;
+      mimeType?: string;
+      uri?: string;
+    };
+  };
+}
+
+export type AcpSessionUpdate = AgentMessageChunkUpdate | AgentThoughtChunkUpdate | ToolCallUpdate | ToolCallUpdateStatus | PlanUpdate | AvailableCommandsUpdate | UserMessageChunkUpdate;
+
+export interface AcpPermissionRequest {
+  sessionId: string;
+  requestId?: string;
+  options: Array<{
+    optionId: string;
+    name: string;
+    kind: 'allow_once' | 'allow_always' | 'reject_once' | 'reject_always';
+    description?: string;
+    title?: string;
+  }>;
+  toolCall: {
+    toolCallId: string;
+    rawInput?: {
+      command?: string;
+      description?: string;
+      [key: string]: any;
+    };
+    status?: string;
+    title?: string;
+    kind?: string;
+    content?: any[];
+    locations?: any[];
+  };
+}
+
+export type AcpMessage = AcpRequest | AcpNotification | AcpResponse | AcpSessionUpdate;

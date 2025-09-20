@@ -30,18 +30,18 @@ const GeminiWorkspace: React.FC<{
     setSelected(files);
   });
 
-  const refreshWorkspace = () => {
+  const refreshWorkspace = (_eventPrefix: typeof eventPrefix = eventPrefix, _workspace: string = workspace) => {
     setLoading(true);
     const startTime = Date.now();
 
     // 根据 eventPrefix 选择对应的 getWorkspace 方法
     const getWorkspaceMethod =
-      eventPrefix === 'acp'
+      _eventPrefix === 'acp'
         ? ipcBridge.acpConversation.getWorkspace // 使用 ACP 专用的 getWorkspace
         : ipcBridge.geminiConversation.getWorkspace;
 
     getWorkspaceMethod
-      .invoke({ workspace: workspace })
+      .invoke({ workspace: _workspace })
       .then((res) => {
         setFiles(res);
       })
@@ -61,27 +61,39 @@ const GeminiWorkspace: React.FC<{
 
   useEffect(() => {
     setFiles([]);
-    refreshWorkspace();
+    refreshWorkspace(eventPrefix, workspace);
     emitter.emit(`${eventPrefix}.selected.file`, []);
   }, [workspace, eventPrefix]);
 
   useEffect(() => {
-    return ipcBridge.geminiConversation.responseStream.on((data) => {
+    const handleGeminiResponse = (data: any) => {
       if (data.type === 'tool_group' || data.type === 'tool_call') {
-        refreshWorkspace();
+        refreshWorkspace(eventPrefix, workspace);
       }
-    });
-  }, [workspace]);
+    };
+
+    const unsubscribeGemini = ipcBridge.geminiConversation.responseStream.on(handleGeminiResponse);
+
+    return () => {
+      unsubscribeGemini();
+    };
+  }, [workspace, eventPrefix]);
 
   useEffect(() => {
-    return ipcBridge.acpConversation.responseStream.on((data) => {
-      if (data.type === 'tool_call') {
-        refreshWorkspace();
+    const handleAcpResponse = (data: any) => {
+      if (data.type === 'acp_tool_call' || data.type === 'tool_call') {
+        refreshWorkspace(eventPrefix, workspace);
       }
-    });
-  }, [workspace]);
+    };
 
-  useAddEventListener(`${eventPrefix}.workspace.refresh`, () => refreshWorkspace(), [workspace, eventPrefix]);
+    const unsubscribeAcp = ipcBridge.acpConversation.responseStream.on(handleAcpResponse);
+
+    return () => {
+      unsubscribeAcp();
+    };
+  }, [workspace, eventPrefix]);
+
+  useAddEventListener(`${eventPrefix}.workspace.refresh`, () => refreshWorkspace(eventPrefix, workspace), [workspace, eventPrefix]);
 
   // File search filter logic
   const filteredFiles = useMemo(() => {
@@ -120,7 +132,7 @@ const GeminiWorkspace: React.FC<{
           </span>
           {customWorkspace && <Tag color='orange'>Custom</Tag>}
         </div>
-        <Button size='mini' type='text' icon={<Refresh className={loading ? 'loading lh-[1] flex' : 'flex'} theme='outline' size='14' fill='#1A3FA2' />} onClick={refreshWorkspace}>
+        <Button size='mini' type='text' icon={<Refresh className={loading ? 'loading lh-[1] flex' : 'flex'} theme='outline' size='14' fill='#1A3FA2' />} onClick={() => refreshWorkspace(eventPrefix, workspace)}>
           Atualizar
         </Button>
       </div>

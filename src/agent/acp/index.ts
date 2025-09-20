@@ -4,10 +4,9 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type { AcpPermissionRequest, AcpSessionUpdate } from '@/agent/acp/AcpAdapter';
+import type { AcpPermissionRequest, AcpSessionUpdate, AcpBackend, AcpResult } from '@/common/acpTypes';
 import { AcpAdapter } from '@/agent/acp/AcpAdapter';
 import { AcpErrorType, createAcpError } from '@/common/acpTypes';
-import type { AcpBackend, AcpResult } from '@/common/acpTypes';
 import type { TMessage } from '@/common/chatLib';
 import type { IResponseMessage } from '@/common/ipcBridge';
 import { uuid } from '@/common/utils';
