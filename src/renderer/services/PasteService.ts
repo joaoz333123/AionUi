@@ -68,9 +68,8 @@ class PasteServiceClass {
 
   // 通用粘贴处理逻辑
   async handlePaste(event: ClipboardEvent, supportedExts: string[], onFilesAdded: (files: FileMetadata[]) => void, onTextAdded?: (text: string) => void, currentText?: string): Promise<boolean> {
-    const clipboard = event.clipboardData;
-    const clipboardText = clipboard?.getData('text') ?? '';
-    const files = clipboard?.files;
+    const clipboardText = event.clipboardData?.getData('text') ?? '';
+    const files = event.clipboardData?.files;
 
     if (clipboardText && (!files || files.length === 0)) {
       if (onTextAdded) {
@@ -85,30 +84,14 @@ class PasteServiceClass {
 
     const fileList: FileMetadata[] = [];
 
-    for (const file of Array.from(files)) {
-      const fileWithPath = file as File & { path?: string };
-      const filePath = fileWithPath.path;
-      const extensionFromName = getFileExtension(file.name);
-      const extension = extensionFromName || getExtensionFromMimeType(file.type);
-      const supportsExtension = supportedExts.includes(extension);
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i];
+      const filePath = (file as File & { path?: string }).path;
 
-      if (filePath) {
-        if (!supportsExtension) {
-          console.warn(`Unsupported file type: ${file.name}, extension: ${extension}`);
-          continue;
-        }
-        fileList.push({
-          name: file.name,
-          path: filePath,
-          size: file.size,
-          type: file.type,
-          lastModified: file.lastModified,
-        });
-        continue;
-      }
+      if (!filePath && file.type.startsWith('image/')) {
+        const extension = getFileExtension(file.name) || getExtensionFromMimeType(file.type);
 
-      if (file.type.startsWith('image/')) {
-        if (!supportsExtension) {
+        if (!supportedExts.includes(extension)) {
           console.warn(`Unsupported image type: ${file.type}, extension: ${extension}`);
           continue;
         }
@@ -121,6 +104,7 @@ class PasteServiceClass {
           const isSystemGenerated = file.name && /^[a-zA-Z]?_?\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}/.test(file.name);
           const fileName = file.name && !isSystemGenerated ? file.name : `pasted_image_${timeStr}${extension}`;
           const tempPath = await ipcBridge.fs.createTempFile.invoke({ fileName });
+
           if (tempPath) {
             await ipcBridge.fs.writeFile.invoke({ path: tempPath, data: uint8Array });
             fileList.push({
@@ -137,7 +121,27 @@ class PasteServiceClass {
         continue;
       }
 
-      if (!supportsExtension) {
+      if (filePath) {
+        const extension = getFileExtension(file.name);
+
+        if (!supportedExts.includes(extension)) {
+          console.warn(`Unsupported file type: ${file.name}, extension: ${extension}`);
+          continue;
+        }
+
+        fileList.push({
+          name: file.name,
+          path: filePath,
+          size: file.size,
+          type: file.type,
+          lastModified: file.lastModified,
+        });
+        continue;
+      }
+
+      const extension = getFileExtension(file.name) || getExtensionFromMimeType(file.type);
+
+      if (!supportedExts.includes(extension)) {
         console.warn(`Unsupported file type: ${file.name}, extension: ${extension}`);
         continue;
       }
@@ -146,6 +150,7 @@ class PasteServiceClass {
         const arrayBuffer = await file.arrayBuffer();
         const uint8Array = new Uint8Array(arrayBuffer);
         const tempPath = await ipcBridge.fs.createTempFile.invoke({ fileName: file.name });
+
         if (tempPath) {
           await ipcBridge.fs.writeFile.invoke({ path: tempPath, data: uint8Array });
           fileList.push({
@@ -161,12 +166,12 @@ class PasteServiceClass {
       }
     }
 
-    if (fileList.length > 0) {
-      onFilesAdded(fileList);
-      return true;
+    if (!fileList.length) {
+      return false;
     }
 
-    return false;
+    onFilesAdded(fileList);
+    return true;
   }
 
   // 清理资源

@@ -7,6 +7,7 @@
 import { ipcBridge } from '@/common';
 import type { TChatConversation } from '@/common/storage';
 import { ChatStorage } from '@/common/storage';
+import { normalizeConversationName } from '@/renderer/utils/conversationName';
 import FlexFullContainer from '@/renderer/components/FlexFullContainer';
 import { Empty, Popconfirm } from '@arco-design/web-react';
 import { DeleteOne, MessageOne } from '@icon-park/react';
@@ -72,8 +73,19 @@ const ChatHistory: React.FC = ({ ...props }) => {
     ChatStorage.get('chat.history')
       .then((history) => {
         if (history && Array.isArray(history) && history.length > 0) {
-          const sortedHistory = history.sort((a, b) => (b.createTime - a.createTime < 0 ? -1 : 1));
-          setChatHistory(sortedHistory);
+          const sortedHistory = [...history].sort((a, b) => (b.createTime - a.createTime < 0 ? -1 : 1));
+          let changed = false;
+          const normalizedHistory = sortedHistory.map((item) => {
+            const { updated, changed: itemChanged } = normalizeConversationName(item);
+            if (itemChanged) changed = true;
+            return updated;
+          });
+          if (changed) {
+            ChatStorage.set('chat.history', normalizedHistory).catch((error) => {
+              console.error('Failed to persist normalized chat history:', error);
+            });
+          }
+          setChatHistory(normalizedHistory);
         } else {
           setChatHistory([]);
         }
@@ -104,6 +116,7 @@ const ChatHistory: React.FC = ({ ...props }) => {
           '!bg-#E5E7F0 ': isSelected,
         })}
         onClick={handleSelect.bind(null, conversation)}
+        title={conversation.name}
       >
         <MessageOne theme='outline' size='20' className='mt-2px ml-2px mr-8px flex' />
         <FlexFullContainer className='h-24px'>
