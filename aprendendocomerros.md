@@ -89,7 +89,16 @@
 
   - 2025-02-19 – `npm run build` (NOK; `electron-forge package` travou ao gerar bundles webpack, interrompido após alerta do transformer Unocss).
 
-
     fix_ok: pending – aguardar nova execução completa do build sem interrupções.
     status: open
     next: investigar flags `CI=1`/`--verbose` ou cache prévio para permitir que `electron-forge package` finalize sem intervenção manual.
+
+- problem_id: E-20250220-01
+  cause_tech: tentativa de acessar documentação oficial Google GenAI retornou 404.
+  attempts_nok:
+  - 2025-02-20 – `curl -sSf https://cloud.google.com/genai/docs | head -n 20` (HTTP 404).
+  - 2025-02-20 – `curl -sSf https://cloud.google.com/gen-ai/docs | head -n 20` (HTTP 404).
+  - 2025-02-20 – `curl -sSf https://ai.google.dev/gemini-api/docs | head -n 20` (curl 23 ao enviar para head).
+    fix_ok: 2025-02-20 – `curl -sS https://ai.google.dev/gemini-api/docs -o /tmp/genai.html` (OK; documentação baixada localmente).
+    status: fixed
+    next: none

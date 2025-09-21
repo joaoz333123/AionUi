@@ -357,7 +357,7 @@ export class AcpAgent {
     const responseMessage: any = {
       conversation_id: this.id,
       id: message.id,
-      msg_id: this.loadingMessageId,
+      msg_id: message.msg_id ?? this.loadingMessageId ?? message.id,
     };
 
     // Map TMessage types to backend response types
@@ -372,6 +372,10 @@ export class AcpAgent {
         break;
       case 'acp_permission':
         responseMessage.type = 'acp_permission';
+        responseMessage.data = message.content;
+        break;
+      case 'acp_tool_call':
+        responseMessage.type = 'acp_tool_call';
         responseMessage.data = message.content;
         break;
       case 'tips':
