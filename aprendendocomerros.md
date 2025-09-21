@@ -23,6 +23,8 @@
     fix_ok: pending – aguardar correção do código legado antes de repetir lint; 2025-02-19 – `npm run lint -- --quiet` (OK; 0 erros, 218 avisos herdados persistem nos módulos legados).
 
     fix_ok: pending – aguardar correção do código legado antes de repetir lint; 2025-02-19 – `npm run lint` (OK; 0 erros, 216 avisos herdados persistem nos módulos legados).
+    - 2025-02-20 – `npm run lint` (NOK; 1 erro e 218 avisos herdados nos módulos legados após atualização do chatLib).
+      fix_ok: 2025-02-20 – `npm run lint` (OK; 0 erros, 218 avisos herdados nos módulos legados).
 
     status: open
     next: mapear esforço para tipar módulos legados (`agent/*`, `worker/*`) ou flexibilizar regras no lint config.
@@ -86,6 +88,10 @@
   - 2025-09-20 – `npm run build` (NOK; processo permanece em `electron-forge package` sem novo output por >10 minutos, exigindo abortar com Ctrl+C).
   - 2025-02-19 – `npm run build` (NOK; forge package permanece em spinner sem feedback após ~3 min, interrompido manualmente para evitar bloqueio).
   - 2025-09-20 – `npm run build` (NOK; pacote travou em `electron-forge package` ao gerar bundles webpack, abortado manualmente para prosseguir e registrar o log).
+
+  - 2025-02-20 – `npm run build` (NOK; pacote completou sem logs visíveis e sem retorno do prompt, exigindo nova sessão para prosseguir).
+
+  - 2025-02-20 – `npm run build` (NOK; Unocss ainda bloqueia o empacotamento com 'Build failed: Command failed: npm run package').
 
   - 2025-02-19 – `npm run build` (NOK; `electron-forge package` travou ao gerar bundles webpack, interrompido após alerta do transformer Unocss).
 

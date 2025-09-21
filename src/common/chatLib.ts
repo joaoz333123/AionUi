@@ -316,6 +316,18 @@ export const composeMessage = (message: TMessage | undefined, list: TMessage[] |
     return list;
   }
 
+  if (message.type === 'acp_tool_call') {
+    const targetIndex = list.findIndex((item) => item.type === 'acp_tool_call' && item.msg_id === message.msg_id);
+
+    if (targetIndex !== -1) {
+      Object.assign(list[targetIndex], message);
+      return list;
+    }
+
+    list.push(message);
+    return list;
+  }
+
   if (last.msg_id !== message.msg_id || last.type !== message.type) return list.concat(message);
   if (message.type === 'text' && last.type === 'text') {
     message.content.content = last.content.content + message.content.content;
