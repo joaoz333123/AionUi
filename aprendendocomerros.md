@@ -108,3 +108,27 @@
     fix_ok: 2025-02-20 – `curl -sS https://ai.google.dev/gemini-api/docs -o /tmp/genai.html` (OK; documentação baixada localmente).
     status: fixed
     next: none
+
+- problem_id: E-20250921-02
+  cause_tech: script `typecheck` ausente no package.json impede rodar verificação TypeScript via npm.
+  attempts_nok:
+  - 2025-09-21 – `npm run typecheck` (NOK; Missing script: "typecheck").
+    fix_ok: 2025-09-21 – script `typecheck` incluído em package.json e comando OK.
+    status: fixed
+    next: none
+
+- problem_id: E-20250921-03
+  cause_tech: hook `useWorkspaceBoard` redefinido sem campos esperados (`WorkspaceTask` e summary total/active/completed`), gerando erros TS.
+  attempts_nok:
+  - 2025-09-21 – `npm run typecheck` (NOK; TS2353/TS2339 em WorkspaceBoard.tsx/layout.tsx).
+    fix_ok: 2025-09-21 – campos restaurados no hook e `npm run typecheck` passou.
+    status: fixed
+    next: none
+
+- problem_id: E-20250921-04
+  cause_tech: `npm run build` falha porque Forge/Webpack exige `main` em `.webpack/main`, mas script mantém `.webpack/main/index.js`.
+  attempts_nok:
+  - 2025-09-21 – `CI=1 npm run build` (NOK; erro "Electron Forge ... expects '.webpack/main'" ).
+    fix_ok: 2025-09-21 – script ajustado para `.webpack/main`; `CI=1 npm run build` completou com sucesso.
+    status: fixed
+    next: none

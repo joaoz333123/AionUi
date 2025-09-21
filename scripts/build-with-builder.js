@@ -10,18 +10,19 @@ const arch = args[0] === 'auto' ? process.arch : args[0] || process.arch;
 const builderArgs = args.slice(1).join(' ');
 
 const packageJsonPath = path.resolve(__dirname, '../package.json');
+const defaultMainEntry = '.webpack/main';
+const forgeMainEntry = defaultMainEntry;
 
 try {
   // 1. 确保 main 字段正确用于 Forge
   console.log('🔧 Ensuring main entry is correct for Forge...');
   const packageJson = JSON.parse(fs.readFileSync(packageJsonPath, 'utf8'));
-  const originalMain = packageJson.main;
   
   // 添加进程退出监听器确保恢复
   const restoreMain = () => {
     try {
       const currentPackageJson = JSON.parse(fs.readFileSync(packageJsonPath, 'utf8'));
-      currentPackageJson.main = '.webpack/main/index.js';
+      currentPackageJson.main = defaultMainEntry;
       fs.writeFileSync(packageJsonPath, JSON.stringify(currentPackageJson, null, 2) + '\n');
       console.log('🔄 Main entry restored on exit');
     } catch (e) {
@@ -34,10 +35,10 @@ try {
   process.on('exit', restoreMain);
   
   // 确保 Forge 能找到正确的 main 入口
-  if (packageJson.main !== '.webpack/main/index.js') {
-    packageJson.main = '.webpack/main/index.js';
+  if (packageJson.main !== forgeMainEntry) {
+    packageJson.main = forgeMainEntry;
     fs.writeFileSync(packageJsonPath, JSON.stringify(packageJson, null, 2) + '\n');
-    console.log('📝 Reset main entry to .webpack/main/index.js for Forge');
+    console.log('📝 Reset main entry to .webpack/main for Forge');
   }
 
   // 2. 运行 Forge 打包
@@ -60,7 +61,7 @@ try {
   // 5. 恢复 main 字段
   console.log('🔄 Restoring main entry...');
   const finalPackageJson = JSON.parse(fs.readFileSync(packageJsonPath, 'utf8'));
-  finalPackageJson.main = '.webpack/main/index.js';  // 确保恢复到正确的默认值
+  finalPackageJson.main = defaultMainEntry; // Garante retorno ao valor padrão
   fs.writeFileSync(packageJsonPath, JSON.stringify(finalPackageJson, null, 2) + '\n');
 
   console.log('✅ Build completed successfully!');
@@ -68,7 +69,7 @@ try {
   // 出错时也要恢复 main 字段
   try {
     const packageJson = JSON.parse(fs.readFileSync(packageJsonPath, 'utf8'));
-    packageJson.main = '.webpack/main/index.js';
+    packageJson.main = defaultMainEntry;
     fs.writeFileSync(packageJsonPath, JSON.stringify(packageJson, null, 2) + '\n');
   } catch (e) {
     console.error('Failed to restore package.json:', e.message);
