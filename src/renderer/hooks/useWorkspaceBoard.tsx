@@ -1,5 +1,7 @@
 import { ipcBridge } from '@/common';
+import { conversationNameHelpers } from '@/common/conversation';
 import { ChatStorage, type TChatConversation } from '@/common/storage';
+import { getConversationDisplayName } from '@/renderer/utils/conversationName';
 import type { IDirOrFile } from '@/common/ipcBridge';
 import type { PropsWithChildren } from 'react';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
@@ -50,7 +52,8 @@ const describeAgent = (conversation: TChatConversation): string => {
   if (conversation.type === 'acp') {
     return `Automation • ${(conversation.extra?.backend || 'acp').toString().toUpperCase()}`;
   }
-  return `Gemini • ${conversation.model.useModel}`;
+  const prettyModel = conversationNameHelpers.prettifyModelId(conversation.model?.useModel) || conversation.model?.useModel;
+  return `Gemini • ${prettyModel ?? 'unknown model'}`;
 };
 
 interface WorkspaceBoardSummary {
@@ -99,7 +102,7 @@ const fetchWorkspaceTasks = async (): Promise<WorkspaceTask[]> => {
 
       return {
         id: conversation.id,
-        title: conversation.name || 'Workspace sem título',
+        title: getConversationDisplayName(conversation),
         workspacePath,
         agentLabel: describeAgent(conversation),
         status,

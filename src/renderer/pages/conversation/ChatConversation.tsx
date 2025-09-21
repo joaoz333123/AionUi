@@ -5,6 +5,7 @@
  */
 
 import type { TChatConversation } from '@/common/storage';
+import { getConversationDisplayName } from '@/renderer/utils/conversationName';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import AcpChat from './acp/AcpChat';
@@ -32,8 +33,13 @@ const ChatConversation: React.FC<{
     return <span className='text-16px font-bold color-#111827'>{t('conversation.workspace.title')}</span>;
   }, [conversation]);
 
+  const title = useMemo(() => {
+    if (!conversation) return '';
+    return getConversationDisplayName(conversation);
+  }, [conversation]);
+
   return (
-    <ChatLayout title={conversation.name} backend={conversation.type === 'acp' ? conversation?.extra?.backend : undefined} siderTitle={sliderTitle} sider={<ChatSider conversation={conversation} />}>
+    <ChatLayout title={title} backend={conversation?.type === 'acp' ? conversation?.extra?.backend : undefined} siderTitle={sliderTitle} sider={<ChatSider conversation={conversation} />}>
       {conversationNode}
     </ChatLayout>
   );

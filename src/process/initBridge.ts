@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { formatConversationName } from '@/common/conversation';
 import type { IProvider, TChatConversation } from '@/common/storage';
 import { AIONUI_TIMESTAMP_SEPARATOR } from '@/common/constants';
 import { uuid } from '@/common/utils';
@@ -175,9 +176,14 @@ ipcBridge.conversation.create.provider(async (params): Promise<TChatConversation
   };
   try {
     const conversation = await buildConversation();
-    if (name) {
-      conversation.name = name;
-    }
+    const formattedName = formatConversationName({
+      type,
+      rawName: name ?? conversation.name,
+      backend: type === 'acp' ? params.extra?.backend : undefined,
+      modelName: type === 'gemini' ? params.model?.name : undefined,
+      modelId: type === 'gemini' ? params.model?.useModel : undefined,
+    });
+    conversation.name = formattedName;
     WorkerManage.buildConversation(conversation);
     await ProcessChat.get('chat.history').then((history) => {
       if (!history || !Array.isArray(history)) {
