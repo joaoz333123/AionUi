@@ -95,6 +95,8 @@
 
   - 2025-02-19 – `npm run build` (NOK; `electron-forge package` travou ao gerar bundles webpack, interrompido após alerta do transformer Unocss).
 
+  - 2025-02-21 – `npm run build` (NOK; electron-forge abortou com HTTPError 503 ao baixar artefatos durante "Finalizing package").
+
     fix_ok: pending – aguardar nova execução completa do build sem interrupções.
     status: open
     next: investigar flags `CI=1`/`--verbose` ou cache prévio para permitir que `electron-forge package` finalize sem intervenção manual.
@@ -106,6 +108,14 @@
   - 2025-02-20 – `curl -sSf https://cloud.google.com/gen-ai/docs | head -n 20` (HTTP 404).
   - 2025-02-20 – `curl -sSf https://ai.google.dev/gemini-api/docs | head -n 20` (curl 23 ao enviar para head).
     fix_ok: 2025-02-20 – `curl -sS https://ai.google.dev/gemini-api/docs -o /tmp/genai.html` (OK; documentação baixada localmente).
+    status: fixed
+    next: none
+
+- problem_id: E-20250221-01
+  cause_tech: referência ao tag `v1.2.4` inexistente localmente ao inspecionar upstream.
+  attempts_nok:
+  - 2025-02-21 – `git show v1.2.4 --stat` (fatal: ambiguous argument 'v1.2.4').
+    fix_ok: 2025-02-21 – `git fetch upstream refs/tags/v1.2.4:refs/tags/v1.2.4` (tag disponível para diff).
     status: fixed
     next: none
 

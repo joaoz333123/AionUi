@@ -98,7 +98,7 @@ const MessageAcpPermission: React.FC<MessageAcpPermissionProps> = ({ message }) 
         confirmKey: selectedOption,
         msg_id: message.id,
         conversation_id: message.conversation_id,
-        callId: requestId,
+        callId: toolCall?.toolCallId ?? requestId ?? message.id,
       };
 
       const result = await acpConversation.confirmMessage.invoke(invokeData);
